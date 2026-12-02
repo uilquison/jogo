@@ -243,7 +243,7 @@ button.go:disabled{filter:grayscale(1) brightness(.6);cursor:wait}
 <script src="aethelis-model.js"></script>
 <script src="hooded-model.js"></script>
 <script src="yharim-model.js"></script>
-<script src="xeroc-model.js"></script>
+<script src="xeroc-model.js"></script><script src="xeroc-combate-model.js"></script><script src="devorador-model.js"></script><script src="eternity-model.js"></script><script src="perfuradora-model.js"></script><script src="exolanca-model.js"></script><script src="armadura-asc-model.js"></script>
 <script src="exoblade-model.js"></script>
 <script src="ultisword-model.js"></script>
 <script src="gael-model.js"></script>
@@ -1879,7 +1879,7 @@ const STANCE=[
  {bY:-.16,hL:-.42,kL:.55,hR:.34,kR:.5,zL:.14,zR:-.14,tY:-.22,hY:.22,tX:.12, rx:-.45,elR:-.8,rz:-.12,wx:2.5,wz:0, lx:-.62,elL:-.72,lz:-.38},   // Claymore: duas mãos na cintura, lâmina deitada à frente
  {bY:-.14,hL:-.38,kL:.5,hR:.3,kR:.45,zL:.12,zR:-.12,tY:-.25,hY:.24,tX:.1, rx:-.35,elR:-.85,rz:-.2,wx:2.75,wz:0, lx:-.45,elL:-.95,lz:-.32},      // Tesla: lança na horizontal, duas mãos, ponta ao inimigo
  {bY:-.18,hL:-.46,kL:.6,hR:.36,kR:.55,zL:.13,zR:-.13,tY:-.3,hY:.28,tX:.16,hX:.08, rx:-.7,elR:-.8,rz:-.15,wx:2.75,wz:.1, lx:-.72,elL:-.8,lz:-.38}, // Cicatriz: montante cósmico erguido em diagonal com as duas mãos
- {bY:-.14,hL:-.4,kL:.52,hR:.32,kR:.48,zL:.12,zR:-.12,tY:-.25,hY:.24,tX:.1, rx:-.75,elR:-.55,rz:-.2,wx:2.0,wz:.08, lx:-.2,elL:-1.05,lz:-.28}];  // Lança do Firmamento: alabarda em diagonal, lâmina no alto à frente
+ {bY:-.14,hL:-.4,kL:.52,hR:.32,kR:.48,zL:.12,zR:-.12,tY:-.25,hY:.24,tX:.1, rx:-.75,elR:-.55,rz:-.2,wx:2.0,wz:.08, lx:-.2,elL:-1.05,lz:-.28}];  // Glaive do Firmamento: alabarda em diagonal, lâmina no alto à frente
 const ARMK=new Set(['rx','rz','elR','lx','lz','elL','wx','wz']);
 const TWOH=[0,1,1,1,1,1,1]; // armas que o braço livre também segura (não balança na corrida)
 // respiração/ociosidade por arma (aplicada parado no chão, sem atacar)
@@ -2723,10 +2723,10 @@ function makeNull(){const B=bossBase({id:'null',no:'VII',name:'Null Avatar',titl
  B.riftCheck=R=>{if(pointSegDist(B.sph[0].p,R.a,R.b)>2.6)return false;
   if(B.absorbing){B.absorbing=false;B.absT=5;B.stunT=1.6;toast('ABSORÇÃO QUEBRADA<small>A Cicatriz rasgou o horizonte de eventos</small>',1.8);flash(.3,.4);sfx('boom',.6);}
   hitBoss(B,WEAP[5].dmg,B.sph[0].p.clone(),{w:5,rift:true,heavy:true});return true;};
- B.chips=()=>{const c=[];if(B.absorbing)c.push([B.phase>1?'NÚCLEO EXPOSTO — PERFURE COM A LANÇA DO FIRMAMENTO!':'NULL HOLE · ABSORVE PROJÉTEIS DISTANTES','#e0f2fe']);if(P.weapon!==6)c.push(['SEM A LANÇA: O NULO ABSORVE 90% DO DANO','#f87171']);else c.push(['AURA DOURADA · IMUNE AO APAGAMENTO E À INVERSÃO','#fde047']);if(B.charge)c.push(['CARGA ×2','#f87171']);return c;};
+ B.chips=()=>{const c=[];if(B.absorbing)c.push([B.phase>1?'NÚCLEO EXPOSTO — PERFURE COM A GLAIVE DO FIRMAMENTO!':'NULL HOLE · ABSORVE PROJÉTEIS DISTANTES','#e0f2fe']);if(P.weapon!==6)c.push(['SEM A GLAIVE: O NULO ABSORVE 90% DO DANO','#f87171']);else c.push(['AURA DOURADA · IMUNE AO APAGAMENTO E À INVERSÃO','#fde047']);if(B.charge)c.push(['CARGA ×2','#f87171']);return c;};
  const blink=()=>{burst(B.sph[0].p,COL.white,40,10,.5,.8);const a=Math.random()*6.283,R=rnd(20,30);B.pos.set(clamp(P.pos.x+Math.cos(a)*R,-60,60),PLAT_Y+rnd(5,10),clamp(P.pos.z+Math.sin(a)*R,-60,60));burst(B.sph[0].p,COL.white,40,10,.5,.8);sfx('glitch');};
  B.ai=dt=>{B.st+=dt;B.cd-=dt;const p2=B.phase>1;B.absT-=dt;
-  if(B.absorbing){if(B.absT<=0){B.absorbing=false;B.absT=p2?6:8;}}else if(B.absT<=0){B.absorbing=true;B.absT=p2?4.5:4;sfx('drone');if(p2)toast('O NÚCLEO DO NULO SE ABRE<small>Perfure-o com a Lança do Firmamento [7]</small>',2);}
+  if(B.absorbing){if(B.absT<=0){B.absorbing=false;B.absT=p2?6:8;}}else if(B.absT<=0){B.absorbing=true;B.absT=p2?4.5:4;sfx('drone');if(p2)toast('O NÚCLEO DO NULO SE ABRE<small>Perfure-o com a Glaive do Firmamento [7]</small>',2);}
   B.pos.y=lerp(B.pos.y,PLAT_Y+7+Math.sin(B.t*.3)*2,dt*.5);
   switch(B.state){
    case 'idle':if(B.cd<=0){const o=['swords','orbs','blink'];if(p2)o.push('lines','cage','swords');setState(B,o[Math.floor(Math.random()*o.length)]);B.n=0;}break;
@@ -3181,14 +3181,14 @@ function frame(){requestAnimationFrame(frame);const raw=clock.getDelta();const d
  renderViews();}
 
 // ---------- início ----------
-setTimeout(()=>{
+onload   =(()=>{
  G.bosses=MAKERS.map(f=>f());XEROC=makeXeroc();
  terrain.castShadow=true;enableShadows(scene);bulletIM.castShadow=false;applyPR();
  G.bosses.forEach(B=>B.g.visible=true);XEROC.g.visible=true;VOIDW.visible=true;
  try{renderer.compile(scene,camera);}catch(e){console.warn(e);}
  G.bosses.forEach(B=>B.g.visible=false);XEROC.g.visible=false;VOIDW.visible=false;
  rebuildGrass(0,0);placePlayer();
- $('goBtn').disabled=false;$('goBtn').textContent='ADENTRAR O FIRMAMENTO';frame();},30);
+ $('goBtn').disabled=false;$('goBtn').textContent='ADENTRAR O FIRMAMENTO';frame();});   
 $('goBtn').onclick=()=>{started=true;$('start').hidden=true;$('hud').hidden=false;clock.getDelta();G.t0=performance.now();auInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
  if(lockSupported){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{lockFailed=true;});}catch(e){lockFailed=true;}}else lockFailed=true;
  setTimeout(()=>{if(!locked&&!lockFailed)lockFailed=true;},800);
@@ -3237,10 +3237,10 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #horror .grain{position:absolute;inset:0;width:100%;height:100%;opacity:.13;mix-blend-mode:screen;image-rendering:pixelated}
 </style>`);
 document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="chroma"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset id="chR" in="r" dx="8" dy="0" result="r2"/><feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb"/><feOffset id="chB" in="gb" dx="-6" dy="0" result="gb2"/><feBlend in="r2" in2="gb2" mode="screen"/></filter></svg>`);
-$('cine').insertAdjacentHTML('beforeend','<canvas id="static" width="192" height="108"></canvas><div id="peace"></div><div id="hitkill"><b>-999.999.999</b><small>ANULAÇÃO EXISTENCIAL</small></div><div id="choice" hidden><button id="chE"><kbd>E</kbd>Devolver a Lança de Xeroc</button><button id="chQ" class="q"><kbd>Q</kbd>Recusar (Manter a Lança)</button></div>');
+$('cine').insertAdjacentHTML('beforeend','<canvas id="static" width="192" height="108"></canvas><div id="peace"></div><div id="hitkill"><b>-999.999.999</b><small>ANULAÇÃO EXISTENCIAL</small></div><div id="choice" hidden><button id="chE"><kbd>E</kbd>Devolver a Glaive de Xeroc</button><button id="chQ" class="q"><kbd>Q</kbd>Recusar (Manter a Glaive)</button></div>');
 $('hud').insertAdjacentHTML('beforeend','<div id="errbar" hidden><div class="en" id="errName">DESONRADO</div><div class="eb"><span id="errTxt"></span></div><div class="eh">HP ???/???</div></div>');
 
-// ---------- a Lança do Firmamento ----------
+// ---------- a Glaive do Firmamento ----------
 const spearGold=new THREE.MeshStandardMaterial({color:0xffcf5a,metalness:1,roughness:.15,emissive:0x5a3a00,emissiveIntensity:.9});
 const spearSteel=new THREE.MeshStandardMaterial({color:0x17141f,metalness:.95,roughness:.22});
 const runeMat=new THREE.MeshBasicMaterial({color:new THREE.Color(.5,2.2,3.2)});
@@ -3270,12 +3270,12 @@ function buildSpear(){const g=new THREE.Group();
  const tl=mesh(new THREE.OctahedronGeometry(.03,0),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,.4,2.4)}),0,-.075,0);tur.add(tl);
  return g;}
 const spearMesh=buildSpear();spearMesh.scale.setScalar(.85);spearMesh.position.y=-.8;spearMesh.visible=false;holder.add(spearMesh);
-WEAP.push({id:'spear',name:'Lança do Firmamento',cd:.45,dmg:150000,col:C(2.8,2.2,.8),hex:'#fde047',anti:['null'],melee:true,mesh:spearMesh});
-$('weapons').insertAdjacentHTML('beforeend',`<div class="slot spear sealed" id="w6" title="Lança do Firmamento"><svg viewBox="0 0 40 40"><path d="M7 37 L29 9" stroke="#fbbf24" stroke-width="2.4"/><path d="M29 9 Q38 2 37 3 Q36 12 31 13 Z" fill="#1f1b2e" stroke="#fbbf24" stroke-width="1.2"/><path d="M22 14 l6 -2 -2 6" stroke="#7dd3fc" stroke-width="2" fill="none"/><circle cx="16" cy="27" r="2.8" fill="#a855f7"/></svg><div><div class="k">7</div><div class="n">Lança do Firmamento</div></div><i class="cd" id="wcd6"></i><span class="tag ta">ANTI</span><span class="tag ti">IMUNE</span></div>`);
+WEAP.push({id:'spear',name:'Glaive do Firmamento',cd:.45,dmg:150000,col:C(2.8,2.2,.8),hex:'#fde047',anti:['null'],melee:true,mesh:spearMesh});
+$('weapons').insertAdjacentHTML('beforeend',`<div class="slot spear sealed" id="w6" title="Glaive do Firmamento"><svg viewBox="0 0 40 40"><path d="M7 37 L29 9" stroke="#fbbf24" stroke-width="2.4"/><path d="M29 9 Q38 2 37 3 Q36 12 31 13 Z" fill="#1f1b2e" stroke="#fbbf24" stroke-width="1.2"/><path d="M22 14 l6 -2 -2 6" stroke="#7dd3fc" stroke-width="2" fill="none"/><circle cx="16" cy="27" r="2.8" fill="#a855f7"/></svg><div><div class="k">7</div><div class="n">Glaive do Firmamento</div></div><i class="cd" id="wcd6"></i><span class="tag ta">ANTI</span><span class="tag ti">IMUNE</span></div>`);
 function spearAwake(){return END.hasSpear&&((G.boss&&G.boss.id==='null')||['FINAL_CHOICE','XEROC_REFUSED','XEROC_ERROR_BAR'].includes(END.phase));}
 function updateSpearSlot(){const e=$('w6');e.hidden=END.cycle<2&&!END.hasSpear;e.classList.toggle('sealed',!spearAwake());}
 const _setWeapon=setWeapon;
-setWeapon=function(i,force){if(i===6){if(!spearAwake()){if(!force){toast('LANÇA DO FIRMAMENTO · SELADA<small>Esta relíquia recusa-se a despertar para presas menores.</small>',2.2);sfx('glitch');}return;}}_setWeapon(i,force);};
+setWeapon=function(i,force){if(i===6){if(!spearAwake()){if(!force){toast('GLAIVE DO FIRMAMENTO · SELADA<small>Esta relíquia recusa-se a despertar para presas menores.</small>',2.2);sfx('glitch');}return;}}_setWeapon(i,force);};
 function nullInvert(){const B=G.boss;return !!(B&&B.id==='null'&&B.active&&voidMode&&P.weapon!==6&&!CN.on);}
 const spearBeamGeo=(()=>{const g=new THREE.CylinderGeometry(1,1,1,10,1,true);g.translate(0,.5,0);return g;})();
 function spearAttack(W,ff,chest){P.atkDur=.32;P.vel.addScaledVector(ff,P.onGround?10:6);
@@ -3355,10 +3355,10 @@ function cycleOneAmbush(){const X=XEROC,N=G.bosses[6];END.phase='FAKE_VICTORY';p
   onEnd(){cineNarr(null);if(orb){scene.remove(orb);orb=null;}restartCycle();}});}
 function restartCycle(){END.phase='';player.visible=true;G.idx=-1;G.boss=null;arenaRestore();setCorrupt(0);camera.fov=75;camera.updateProjectionMatrix();updateSpearSlot();openingCine();}
 
-// ---------- CICLO 2: Xeroc entrega a lança ----------
+// ---------- CICLO 2: Xeroc entrega a glaive ----------
 const GIFT_LINES=[
  ['(Xeroc surge antes da chegada do Nulo, olhando para o jogador com tédio e pena)','Você voltou mesmo depois de ser apagado da existência? Olha... sinceramente, fiquei com dó.','gesture','mid'],
- ['','Toma logo a minha lança e acaba com esse arrombado antes que ele estrague o resto do meu dia.','open','mask']];
+ ['','Toma logo a minha glaive e acaba com esse arrombado antes que ele estrague o resto do meu dia.','open','mask']];
 function spearGift(){const X=XEROC;END.phase='XEROC_GIVES_SPEAR';placePlayer();restorePlayer();arenaRestore();xerocAt(31);
  const world=buildSpear();world.visible=false;scene.add(world);const PL=v3(1.7,PLAT_Y,34.6);
  playCine({blendIn:0,upd:(dt)=>{if(X.g.visible)updateXeroc(dt);if(world.visible&&Math.random()<.6){const tp=world.userData.tur.getWorldPosition(tmpA);emit(tp.x,tp.y,tp.z,rnd(-.2,.2),rnd(.2,.6),rnd(-.2,.2),C(.5,.1,.8),.5,1.6);}},onEnd(){scene.remove(world);beginBoss(6);},shots:[
@@ -3370,11 +3370,11 @@ function spearGift(){const X=XEROC;END.phase='XEROC_GIVES_SPEAR';placePlayer();r
   {d:2.2,fov:44,on(){xerocFade(0,1.4,true);sfx('chime');},cam:camDolly(v3(6,PLAT_Y+2.6,40),v3(6.5,PLAT_Y+3,41),v3(0,PLAT_Y+2.6,31),v3(0,PLAT_Y+2.6,31))},
   {d:2.8,fov:40,upd(dt,t){if(t<.9){const hp=arms[1].hand.getWorldPosition(tmpA);world.position.lerp(hp,Math.min(1,dt*7));world.rotation.x=lerp(world.rotation.x,-.6,dt*5);}
     else if(world.visible){world.visible=false;END.hasSpear=true;updateSpearSlot();_setWeapon(6,true);flash(.7,.8);sfx('stinger');burst(pChest(new V3()),COL.gold,80,10,.8,1);
-     toast('LANÇA DO FIRMAMENTO OBTIDA<small>Desperta apenas contra o Null Avatar · tecla [7]</small>',3);}},
+     toast('GLAIVE DO FIRMAMENTO OBTIDA<small>Desperta apenas contra o Null Avatar · tecla [7]</small>',3);}},
    cam:camOrbit(o=>pChest(o),5,.6,2.6,3.3)}]});}
 
 // ---------- a escolha final ----------
-const CHOICE_LINES=[['(Com o Null Avatar destruído, Xeroc aproxima-se calmamente e estende a mão direita aberta)','Nada mal. Você sabe usar uma relíquia divina melhor do que eu esperava. O Firmamento está seguro... agora, seja um bom mortal e devolva a minha lança.','open','mid']];
+const CHOICE_LINES=[['(Com o Null Avatar destruído, Xeroc aproxima-se calmamente e estende a mão direita aberta)','Nada mal. Você sabe usar uma relíquia divina melhor do que eu esperava. O Firmamento está seguro... agora, seja um bom mortal e devolva a minha glaive.','open','mid']];
 function finalChoice(){const X=XEROC;END.phase='FINAL_CHOICE';placePlayer();restorePlayer();arenaRestore();xerocAt(30);G.idx=7;updateGList();setMusic('xeroc');if(P.weapon!==6)_setWeapon(6,true);
  playCine({blendIn:0,skip:false,upd:(dt)=>{if(X.g.visible)updateXeroc(dt);},onEnd(){(END.pick?normalEnding:secretEnding)();},shots:[
   {d:3.6,fov:50,on(){fadeTo(0,1.6);EYE.target=1;},ev:[[.6,()=>{xerocFade(1,1,true);sfx('chime');}]],
@@ -3386,8 +3386,8 @@ function finalChoice(){const X=XEROC;END.phase='FINAL_CHOICE';placePlayer();rest
 function choose(deliver){if(!END.choice)return;END.choice=false;END.pick=deliver;$('choice').hidden=true;sfx(deliver?'chime':'glitch');cineNext();}
 $('chE').onclick=()=>choose(true);$('chQ').onclick=()=>choose(false);
 
-// ---------- Desfecho A: devolver a lança ----------
-const NORMAL_LINES=[['(Xeroc faz a lança desaparecer, dá um leve aceno de respeito e volta a tomar seu café)','Sensato. Você cumpriu o seu papel, Espinha Dorsal do Cosmos. Vá descansar... a casa está limpa.','nod','mask']];
+// ---------- Desfecho A: devolver a glaive ----------
+const NORMAL_LINES=[['(Xeroc faz a glaive desaparecer, dá um leve aceno de respeito e volta a tomar seu café)','Sensato. Você cumpriu o seu papel, Espinha Dorsal do Cosmos. Vá descansar... a casa está limpa.','nod','mask']];
 function normalEnding(){const X=XEROC;END.phase='NORMAL_ENDING';
  playCine({blendIn:0,upd:(dt)=>{if(X.g.visible)updateXeroc(dt);},onEnd(){showCredits();},shots:[
   {d:2.6,fov:40,ev:[[.6,()=>{const p=spearMesh.getWorldPosition(new V3());burst(p,COL.gold,90,8,.9,1.1);burst(p,COL.white,40,5,.6,.8);END.hasSpear=false;_setWeapon(0,true);updateSpearSlot();sfx('chime');flash(.4,.6);}],[1.4,()=>X.pose='nod']],
@@ -3501,7 +3501,7 @@ const _updateHUD=updateHUD;
 updateHUD=function(dt){_updateHUD(dt);updateSpearSlot();
  if(END.corrupt&&!CN.on)setCorrupt(0);
  if(END.phase==='XEROC_ERROR_BAR'){errTick(dt);$('boss').hidden=true;if(XEROC.g.visible)cupTick(dt);}
- if(!CN.on){const inv=nullInvert();if(inv&&!END.invWarned){END.invWarned=true;toast('CONTROLES INVERTIDOS<small>A inversão do Vazio te alcançou · empunhe a Lança do Firmamento [7]</small>',3);}if(!inv)END.invWarned=false;}
+ if(!CN.on){const inv=nullInvert();if(inv&&!END.invWarned){END.invWarned=true;toast('CONTROLES INVERTIDOS<small>A inversão do Vazio te alcançou · empunhe a Glaive do Firmamento [7]</small>',3);}if(!inv)END.invWarned=false;}
  if(spearMesh.visible&&!P.dead){const tp=spearMesh.userData.tur.getWorldPosition(tmpA);if(Math.random()<.7)emit(tp.x,tp.y,tp.z,rnd(-.3,.3),rnd(.2,.7),rnd(-.3,.3),C(.45,.08,.75),.55,1.4,-.3,.8);
   if(G.boss&&G.boss.id==='null'&&G.boss.active&&Math.random()<.6){const a=Math.random()*6.283;emit(P.pos.x+Math.cos(a)*.9,P.pos.y+rnd(0,2.2),P.pos.z+Math.sin(a)*.9,0,rnd(.6,1.6),0,COL.gold,.45,.7);}}};
 $('againBtn').onclick=()=>{saveCycle(1);location.href=location.pathname;};
@@ -3945,7 +3945,7 @@ function legacyTrigger(){const k=relicChosen();
  if(!k){toast('RESSONÂNCIA DO LEGADO<small>Nenhuma relíquia reivindicada · algo repousa além do horizonte, a 320 m da arena</small>',2.8);return;}
  if(!goodEndingDone()){toast('[SELADA]<small>CONCLUA O FINAL BOM PARA DESPERTAR O LEGADO</small>',2.4);sfx('glitch');return;}
  if(LEG.active||LEG.cine)return;
- if(LEG.charge<100){toast('RESSONÂNCIA '+Math.floor(LEG.charge)+'%<small>Cause dano para carregar · +1% a cada 45.000</small>',1.4);return;}
+ if(LEG.charge<100){toast('RESSONÂNCIA '+Math.floor(LEG.charge)+'%<small>Cause dano para carregar · +1% a cada 225.000</small>',1.4);return;}
  legacyCine(RELICS[k]);}
 function ghostRelic(R){const m=buildRelic(R.key);const mat=addMat(R.col,.55);m.traverse(o=>{if(o.isMesh)o.material=mat;});m.userData.mat=mat;return m;}
 function legacyCine(R){LEG.cine=true;LEG.relic=R;LEG.prev=P.weapon===7?0:P.weapon;
@@ -3980,7 +3980,7 @@ function legacyTick(dt){const k=relicChosen(),el=$('legacy');el.hidden=!k;
  const txt=sealed?'[SELADA — CONCLUA O FINAL BOM PARA DESPERTAR O LEGADO]':LEG.active?`${Math.max(0,LEG.charge/5.55).toFixed(1)} s`:LEG.charge>=100?'PRONTA · PRESSIONE [G]':`${Math.floor(LEG.charge)}%`;
  if(el._t!==txt){$('legTxt').textContent=txt;el._t=txt;}}
 
-// ---------- ataques das relíquias (DPS sustentado ≈ 333 mil, como a Lança do Firmamento) ----------
+// ---------- ataques das relíquias (DPS sustentado ≈ 333 mil, como a Glaive do Firmamento) ----------
 const RS=[];const rsPrism=new THREE.OctahedronGeometry(.3,0),rsSkull=new THREE.IcosahedronGeometry(.36,0),rsEye=new THREE.SphereGeometry(.07,6,4),rsWave=new THREE.TorusGeometry(1.6,.16,6,24,Math.PI*.8);
 const rsSkullMat=stdM(0x18181b,{emissive:0xdc2626,emissiveIntensity:1.6,flatShading:true}),rsEyeMat=new THREE.MeshBasicMaterial({color:C(3,1.4,.3)});
 const PRISM_COLS=[C(.5,2.6,3.2),C(1.8,2.8,.5),C(3,1.3,.25),C(2.6,2.6,3)];
@@ -4099,7 +4099,7 @@ const HER_M=[
   intro:'O predador de realidades só emerge quando sente o cheiro de um universo sangrando. Golpeie as três fendas dimensionais no céu até rasgar o véu do multiverso.',
   ready:'O véu foi rasgado... ouça o rugido vindo do abismo entre os mundos. Ele está vindo.'},
  {boss:'Null Avatar',title:'O Silêncio Absoluto',type:'CLAIM_SPEAR',n:1,
-  intro:'Os selos... acabaram. Algo que não pertence a nenhum plano está apagando as bordas do Firmamento. Vá até o altar central e empunhe a Lança de Xeroc... antes que tudo vire zero.',
+  intro:'Os selos... acabaram. Algo que não pertence a nenhum plano está apagando as bordas do Firmamento. Vá até o altar central e empunhe a Glaive de Xeroc... antes que tudo vire zero.',
   ready:'-. .- -.. .- / .-. . ... - .-'}];
 const HER_ROMAN=['I','II','III','IV','V','VI','VII'],HER_CARD=['Norte','Leste','Sul','Oeste'];
 const HER={idx:0,st:'AVAILABLE',prog:0,timer:0,armed:false,objs:[],t:0,live:false,summonT:-1,pulseT:0,root:new THREE.Group(),
@@ -4232,7 +4232,7 @@ function heraldInteract(n){
  if(!M||HER.st==='ALL_CLEARED')return herSay(typeof herPostGame==='function'?herPostGame():'Todos os sete selos foram rompidos. O Firmamento agora pertence ao silêncio que você conquistou.');
  if(HER.st==='AVAILABLE'){HER.st='IN_PROGRESS';herSpawn();herSave();herSay(M.intro,HER.idx===6);
   setTimeout(()=>toast('PROVAÇÃO · '+M.title.toUpperCase()+'<small>Selo '+HER_ROMAN[HER.idx]+' · '+M.boss+'</small>',3),HER.idx===6?600:200);return;}
- if(HER.st==='IN_PROGRESS')return herSay(HER.idx===6?'...o altar... a lança... antes que tudo vire zero...':'O selo de '+M.boss+' permanece fechado. Conclua a provação "'+M.title+'" ('+herProgTxt(M)+').',HER.idx===6);
+ if(HER.st==='IN_PROGRESS')return herSay(HER.idx===6?'...o altar... a glaive... antes que tudo vire zero...':'O selo de '+M.boss+' permanece fechado. Conclua a provação "'+M.title+'" ('+herProgTxt(M)+').',HER.idx===6);
  if(HER.st==='READY_TO_SUMMON'){HER.st='BOSS_FIGHT';herSave();herSay(M.ready);HER.summonT=2.6;sfx('portal');}}
 function herProgTxt(M){return M.type==='SURVIVE_ZONE'?HER.prog.toFixed(1)+'/'+M.n+' s':M.type==='DAMAGE_RIFTS'?fmt(HER.prog)+'/'+fmt(M.n):Math.floor(HER.prog)+'/'+M.n;}
 function heraldNear(){if(!HER.live||G.boss||END.phase)return null;const M=HER_M[HER.idx];
@@ -4240,7 +4240,7 @@ function heraldNear(){if(!HER.live||G.boss||END.phase)return null;const M=HER_M[
   return {her:'herald',label:HER.st==='READY_TO_SUMMON'?'Invocar Guardião · '+M.boss.split(',')[0]:'Consultar o Arauto do Vazio'};}
  if(HER.st!=='IN_PROGRESS'||!M)return null;
  if(M.type==='ACTIVATE_OBELISKS'){const o=HER.objs[HER.prog];if(o&&P.pos.y<o.p.y+18&&P.pos.distanceTo(tmpA.copy(o.p).setY(Math.max(o.p.y,P.pos.y-3)))<o.r)return {her:'obelisk',o,label:'Despertar o Obelisco do '+o.name};}
- if(M.type==='CLAIM_SPEAR'){const o=HER.objs[0];if(o&&Math.hypot(P.pos.x-o.p.x,P.pos.z-o.p.z)<o.r&&Math.abs(P.pos.y-o.p.y)<4)return {her:'altar',label:'Empunhar a Lança de Xeroc'};}
+ if(M.type==='CLAIM_SPEAR'){const o=HER.objs[0];if(o&&Math.hypot(P.pos.x-o.p.x,P.pos.z-o.p.z)<o.r&&Math.abs(P.pos.y-o.p.y)<4)return {her:'altar',label:'Empunhar a Glaive de Xeroc'};}
  return null;}
 beginBoss=(f=>function(i){HER.idx=i;HER.st='BOSS_FIGHT';HER.live=true;HER.summonT=-1;herClear();if(HER.beams){HER.beams.forEach(b=>HER.root.remove(b.piv));HER.beams=null;}herSave();return f(i);})(beginBoss);
 
@@ -4321,7 +4321,7 @@ function heraldHUD(){const q=$('herQ');const on=HER.live&&!G.boss&&!CN.on&&!MEM.
     case 'SURVIVE_ZONE':obj=`Resista no Círculo de Ressonância · ${HER.prog.toFixed(1)}/${M.n} s`;break;
     case 'COLLECT_CORES':obj=`Colete os Núcleos de Plasma · ${HER.prog}/${M.n} · evite os feixes`;break;
     case 'DAMAGE_RIFTS':obj=`Fira os Rasgo-Portais · ${fmt(HER.prog)} / ${fmt(M.n)}`;break;
-    case 'CLAIM_SPEAR':obj='Vá até o altar central e empunhe a Lança de Xeroc';fr=0;break;}
+    case 'CLAIM_SPEAR':obj='Vá até o altar central e empunhe a Glaive de Xeroc';fr=0;break;}
    if(M.type==='ACTIVATE_OBELISKS'){const o=HER.objs[HER.prog];if(o)marks.push([tmpE.copy(o.p).setY(o.p.y+8).clone(),HER_CARD[HER.prog].toUpperCase()]);}
    else if(M.type==='SURVIVE_ZONE'){if(Math.hypot(P.pos.x,P.pos.z)>35)marks.push([v3(0,PLAT_Y+2,0),'CÍRCULO']);}
    else if(M.type!=='CLAIM_SPEAR')for(const o of HER.objs)if(!o.done)marks.push([o.p,'']);}
@@ -4976,14 +4976,14 @@ function merchantTick(dt){const g=MER.g;if(!g)return;MER.t+=dt;const t=MER.t;
 HER_M[0].intro='Viajante do Firmamento... estranho. A luz que emana de você me traz a sensação de um céu antigo que eu já observei antes. Atravesse as cinco fendas temporais nos céus antes que o relógio estelar se feche.';
 HER_M[2].intro='Estes anéis partidos ao meu redor... às vezes sinto que já mapeei estrelas muito mais cruéis ao lado de alguém como você. Voe até os quatro extremos e desperte os obeliscos do Terminus.';
 HER_M[4].intro='Minha memória é apenas neblina e poeira estelar, mas algo em mim sabe que posso confiar o peso deste plano às suas mãos. Colete os seis núcleos de plasma na alta atmosfera.';
-HER_M[6].intro='Essa estática... eu conheço esse frio. Eu já tentei segurar esse mesmo vazio antes, em outro céu, para proteger... você? Não importa. Os selos acabaram. Pegue a Lança de Xeroc no altar central e termine o que nós não pudemos concluir.';
+HER_M[6].intro='Essa estática... eu conheço esse frio. Eu já tentei segurar esse mesmo vazio antes, em outro céu, para proteger... você? Não importa. Os selos acabaram. Pegue a Glaive de Xeroc no altar central e termine o que nós não pudemos concluir.';
 function herPostGame(){return goodEndingDone()
  ?'O céu voltou a respirar. Eu ainda não lembro o meu nome verdadeiro, viajante... mas sinto que, finalmente, cumpri a promessa que fiz a você sob outras estrelas.'
  :'Todos os sete selos foram rompidos. O Firmamento pertence ao silêncio que você conquistou.';}
 
 // ---------- Final Bom: Xeroc, a Divindade sem Nome da Luz, rompe a quarta parede ----------
 NORMAL_LINES.splice(0,NORMAL_LINES.length,
- ['(Xeroc faz a lança desaparecer num fio de luz dourada; por um instante, a máscara parece sorrir)','Sensato. Você cumpriu o seu papel, Espinha Dorsal do Cosmos. E já que devolveu o que era meu... deixe-me devolver algo seu: a verdade.','nod','mask'],
+ ['(Xeroc faz a glaive desaparecer num fio de luz dourada; por um instante, a máscara parece sorrir)','Sensato. Você cumpriu o seu papel, Espinha Dorsal do Cosmos. E já que devolveu o que era meu... deixe-me devolver algo seu: a verdade.','nod','mask'],
  ['','Antes de "Xeroc", eu não tinha nome. Era só uma luz num jardim que já não existe — o Jardim Eterno. Quando ele murchou, guardei a última centelha e ergui o Firmamento com ela.','gesture','mid'],
  ['','Alguns me chamaram de Divindade sem Nome da Luz. Máscaras diferentes, o mesmo café frio. A luz nunca se importou com o nome que lhe dão.','open','mask'],
  ['(Xeroc vira o rosto — não para você, mas para algo além de você)','E você aí. Não o cavaleiro... você, do outro lado do vidro. Eu vejo o reflexo da tela nos seus olhos.','idle','mask'],
@@ -5058,7 +5058,7 @@ function memorialVisited(){return LS.get('memorial_visited')==='true'||!!relicCh
 // cada conversa percorre as anotações em ordem ([E] avança); depois da última, [E] fecha
 function scribeTalk(next){const L=SCR_BASE.map(t=>({t}));
  if(memorialVisited())L.push({t:'Cheiro de enxofre... você esteve na praia morta. Guardei a história deles antes que virasse cinza.'});
- if(goodEndingDone())L.push({t:'Você devolveu a lança. Escrevi seu nome na margem... agora nem o zero pode te apagar.',bless:true});
+ if(goodEndingDone())L.push({t:'Você devolveu a glaive. Escrevi seu nome na margem... agora nem o zero pode te apagar.',bless:true});
  SCR.i=next?SCR.i+1:0;if(SCR.i>=L.length){memClose();return;}
  const line=L[SCR.i];memSay(SCR.met?'VAEL-NIHIL':'???',line.t,{at:SCR.pos.clone()});$('memDlg').classList.add('scribe');if(SCR.i>0)SCR.met=true;
  if(line.bless&&!SCRIBE_BLESSED){SCRIBE_BLESSED=true;LS.set('scribe_blessing_unlocked','true');statsCalc();
@@ -5218,7 +5218,7 @@ if(window.MeshoptDecoder&&window.WIZARD_MODEL)MeshoptDecoder.ready.then(aureliaM
  U.uTalk.value=lerp(U.uTalk.value,SHOP.open&&MER.t%4<2.2?1:0,Math.min(1,dt*4));};}
 
 // ---------- [8] ARMAS 3D: Claymore do Clamor (tuning_fork_sword) · Cicatriz Multiversal (Galaxy Sword)
-//            · Lança Aúrica Tesla (Sci-Fi Energy Lance) · Lança de Xeroc (axe.glb) ----------
+//            · Lança Aúrica Tesla (Sci-Fi Energy Lance) · Glaive de Xeroc (axe.glb) ----------
 // coordenadas no modelo original (plano XY): empunhadura, ponta, início da lâmina; o eixo cabo→ponta vira +Y
 const XW_DEF={
  clay:{v:'FORK_MODEL',grip:[-.64,-.34],tip:[.95,.42],base:[-.25,-.15],scale:1.35,rotY:Math.PI/2,ei:1.5},
@@ -5961,4 +5961,7 @@ function xm3Ready(){
 if(window.MeshoptDecoder)MeshoptDecoder.ready.then(xm3Ready).catch(e=>console.warn('modelos 3:',e));
 
 </script>
-</body></html>
+<script src="upd-1-aba-missoes.js"></script><script src="upd-2-forja-armas.js"></script><script src="upd-3-devorador.js"></script><script src="upd-4-null.js"></script><script src="upd-5-xeroc.js"></script><script src="upd-6-musica-arvores.js"></script><script src="upd-7-armas.js"></script><script src="upd-8-xm99.js"></script>
+<script src="upd-9-dragoes.js"></script>
+<script src="upd-10-vaelis-apeiron.js"></script>
+<script src="upd-11-balanco.js"></script><script src="upd-12-modelos.js"></script><script src="upd-13-armas-armadura.js"></script></body></html>
