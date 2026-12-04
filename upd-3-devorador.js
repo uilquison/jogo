@@ -149,8 +149,8 @@ function dvRoar(B,txt){sfx('roar',.4);shake=1.6;toast(txt,2);B.setM('circle');}
 function dvCorners(){DV.corner.forEach(c=>c.o.dead=true);DV.corner.length=0;for(const [x,z] of [[-52,-52],[52,-52],[-52,52],[52,52]]){const p=v3(x,PLAT_Y+13,z);DV.corner.push({p,o:dvPortal(p,v3(-x,0,-z),9999,2)});}}
 
 // ---------- entrada: tudo sai do relógio do áudio ----------
-{const bb=beginBoss;beginBoss=function(i){const r=bb(i);if(i===5&&CN.seq)CN.seq.onEnd=()=>dvIntro();return r;};}
-function dvIntro(){const B=G.boss;devMusic();B.active=false;B.g.visible=true;B.lit=0;B.hasEnteredCombat=false;B.buildupStarted=false;B.dived=false;B.setM('circle');B.dimT=22;B.frz=false;DV.intro={last:-1};domeSet(C(.012,.004,.03),C(.2,.03,.34),C(.03,.3,.42));restoreTiles(true);toast('...<small>[Enter] avança até o mergulho final</small>',4);}
+{const bb=beginBoss;beginBoss=function(i){const r=bb(i);if(i===5&&CN.seq){CN.seq.onEnd=()=>dvIntro();devMusic();}return r;};}// a trilha já começa na cutscene em que ele surge
+function dvIntro(){const B=G.boss;if(!DEVM.on)devMusic();B.active=false;B.g.visible=true;B.lit=0;B.hasEnteredCombat=false;B.buildupStarted=false;B.dived=false;B.setM('circle');B.dimT=22;B.frz=false;DV.intro={last:-1};domeSet(C(.012,.004,.03),C(.2,.03,.34),C(.03,.3,.42));restoreTiles(true);toast('...<small>[Enter] avança até o mergulho final</small>',4);}
 addEventListener('keydown',e=>{if(DV.intro&&!paused&&!CN.on&&e.code==='Enter'&&devTime()<64){devSeek(63.9);sfx('rift');}});
 function dvIntroTick(dt){if(!DV.intro)return;const B=G.boss;if(!B||B.id!=='devorador'){dvIntroStop();return;}if(CN.on)return;DEVM.soft=(DEVM.soft||0)+dt;const t=devTime(),R=DV.rift,S=B.segs;
  R.ms.visible=true;R.ms.lookAt(tmpA.set(0,60,0));R.m.uniforms.uTime.value=clock.elapsedTime;P.hp=Math.min(P.maxHp,P.hp+60*dt);P.fly=FLY_MAX;

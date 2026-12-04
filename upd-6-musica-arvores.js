@@ -6,7 +6,9 @@
 const U_SONGS={
  dev:['The Devourer of Gods [Nonstop Mix] TRX v2 (Ultrasymphonic Arr. - Calamity Mod OST ReOrchestrated) - Thriplerex.mp3','devorador-tema.mp3'],
  xer:['Unofficial Calamity Mod Music - Virtuous Radiance (Theme of Xeroc) - psykomatic.mp3','xeroc-tema.mp3']};
-function uSongLoad(el,names,ok,fail){const L=[];names.forEach(n=>{const e=encodeURIComponent(n);if(n.length>30)L.push('../../Downloads/'+e);L.push(e);});let i=0;
+// também procura na pasta "musicas" do jogo e em Downloads/Música do disco C: (o share tem cota pequena)
+const U_DIRS=['','musicas/','../../Downloads/','../../Music/','file:///C:/Users/47828822898/Downloads/','file:///C:/Users/47828822898/Music/','file:///C:/Users/47828822898/Desktop/'];
+function uSongLoad(el,names,ok,fail){const L=[];U_DIRS.forEach(d=>names.forEach(n=>L.push(d+encodeURIComponent(n))));let i=0;
  const next=()=>{if(i>=L.length){fail();return;}el.src=L[i++];el.load();};
  el.oncanplay=()=>ok();el.onerror=next;el.preload='auto';next();}
 uSongLoad(DEVM.el,U_SONGS.dev,()=>{if(!DEVM.on||DEVM.file)DEVM.file=true;},()=>{DEVM.file=false;});

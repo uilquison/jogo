@@ -10,6 +10,41 @@ function m12Smooth(g){const p=g.attributes.position.array,ix=g.index.array,n=p.l
 const X12_MASK=[0,.79,.1],X12_HALO=[0,.82,-.36];
 function x12Mat(M){const m=mpMaterial(M,{side:THREE.DoubleSide,flatShading:false,emissiveIntensity:.26,metalness:.35});m.emissiveMap=m.map;return m;}
 function x12EyePos(Mo){const pa=Mo.R.mesh.geometry.attributes.position.array;let z0=0;for(let i=0;i<pa.length;i+=3)if(pa[i+1]>.15&&pa[i+1]<.75&&Math.abs(pa[i])<.28&&pa[i+2]<z0)z0=pa[i+2];return new V3(0,.42,z0-.3).sub(Mo.R.J.body);}
+// Xeroc (combate): no corte original as peças "arm" são só a ombreira e "fore" é o braço inteiro, então o "cotovelo"
+// ficava logo abaixo do ombro e o braço girava duro. Aqui braço+antebraço viram uma cadeia cortada no cotovelo de verdade
+// (meio do comprimento ombro→mão), com o cotovelo no centro da seção do braço e pesos misturados suavemente.
+function x13Rig(M,S,host,B,mat){const V=THREE.Vector3,N=['body','head','armL','armR','foreL','foreR'],PAR={head:'body',armL:'body',armR:'body',foreL:'armL',foreR:'armR'},NB=6,tv=new V();
+ const PB={body:0,low:0,head:1,armL:2,armR:3,foreL:4,foreR:5},parts=M.parts.filter(p=>PB[p.name]!==undefined);let NV=0,NI=0;parts.forEach(p=>{NV+=p.n;NI+=p.ni;});
+ const pos=new Float32Array(NV*3),uv=new Float32Array(NV*2),own=new Uint8Array(NV),idx=new Uint32Array(NI);let vo=0,io=0;
+ parts.forEach(p=>{const g=mpDecode(M,p,S),pa=g.attributes.position.array,ia=g.index.array;pos.set(pa,vo*3);uv.set(g.attributes.uv.array,vo*2);own.fill(PB[p.name],vo,vo+p.n);for(let i=0;i<p.ni;i++)idx[io+i]=ia[i]+vo;vo+=p.n;io+=p.ni;});
+ const km=new Map(),node=new Int32Array(NV);for(let v=0;v<NV;v++){const k=pos[v*3]+','+pos[v*3+1]+','+pos[v*3+2];let n=km.get(k);if(n===undefined){n=km.size;km.set(k,n);}node[v]=n;}
+ const NN=km.size,np=new Float32Array(NN*3),mask=new Uint8Array(NN);for(let v=0;v<NV;v++){np.set(pos.subarray(v*3,v*3+3),node[v]*3);mask[node[v]]|=1<<own[v];}
+ const seam=(a,b)=>{const c=new V(),m=(1<<a)|(1<<b);let n=0;for(let k=0;k<NN;k++)if((mask[k]&m)===m){c.x+=np[k*3];c.y+=np[k*3+1];c.z+=np[k*3+2];n++;}return n>=3?c.divideScalar(n):null;};
+ const cen=L=>{const c=new V();let n=0;for(let v=0;v<NV;v++)if(L.includes(own[v])){c.x+=pos[v*3];c.y+=pos[v*3+1];c.z+=pos[v*3+2];n++;}return c.divideScalar(Math.max(1,n));};
+ const J=[new V(),seam(0,1)||cen([1])];const WT0=new Float32Array(NV*NB);
+ // cadeia de cada braço: ombro (costura com o tronco ou topo da ombreira) → mão (vértice mais distante)
+ for(const [ia,fa] of [[2,4],[3,5]]){const sh=seam(0,ia)||seam(0,fa)||cen([ia]);let far=0,hv=-1;
+  for(let v=0;v<NV;v++)if(own[v]===ia||own[v]===fa){const d=tv.set(pos[v*3],pos[v*3+1],pos[v*3+2]).distanceToSquared(sh);if(d>far){far=d;hv=v;}}
+  const hand=new V(pos[hv*3],pos[hv*3+1],pos[hv*3+2]),ax=hand.clone().sub(sh),L=ax.length();ax.divideScalar(L);
+  const tOf=v=>(pos[v*3]-sh.x)*ax.x+(pos[v*3+1]-sh.y)*ax.y+(pos[v*3+2]-sh.z)*ax.z,TE=.46;
+  const el=new V();let n=0;for(let v=0;v<NV;v++)if((own[v]===ia||own[v]===fa)&&Math.abs(tOf(v)/L-TE)<.03){el.x+=pos[v*3];el.y+=pos[v*3+1];el.z+=pos[v*3+2];n++;}
+  if(n)el.divideScalar(n);else el.copy(sh).addScaledVector(ax,L*TE);J[ia]=sh;J[fa]=el;
+  for(let v=0;v<NV;v++)if(own[v]===ia||own[v]===fa){const t=tOf(v)/L,k=Math.max(0,Math.min(1,(t-(TE-.07))/.14)),s=k*k*(3-2*k);WT0[v*NB+ia]=1-s;WT0[v*NB+fa]=s;}}
+ for(let v=0;v<NV;v++)if(own[v]<2)WT0[v*NB+own[v]]=1;
+ // pesos por nó (média dos vértices coincidentes) + difusão perto do ombro e do pescoço
+ let WT=new Float32Array(NN*NB);const cnt=new Uint16Array(NN);for(let v=0;v<NV;v++){const q=node[v];cnt[q]++;for(let b=0;b<NB;b++)WT[q*NB+b]+=WT0[v*NB+b];}
+ for(let k=0;k<NN;k++)for(let b=0;b<NB;b++)WT[k*NB+b]/=cnt[k];
+ const adj=Array.from({length:NN},()=>[]);for(let i=0;i<NI;i+=3)for(let k=0;k<3;k++){const a=node[idx[i+k]],c=node[idx[i+(k+1)%3]];if(a!==c){adj[a].push(c);adj[c].push(a);}}
+ const R2=(.3)**2,act=[];for(let k=0;k<NN;k++)for(const i of [1,2,3]){const j=J[i],dx=np[k*3]-j.x,dy=np[k*3+1]-j.y,dz=np[k*3+2]-j.z;if(dx*dx+dy*dy+dz*dz<R2){act.push(k);break;}}
+ let W2=new Float32Array(WT);for(let it=0;it<24;it++){for(const k of act){const a=adj[k],q=k*NB;for(let b=0;b<NB;b++){let s=WT[q+b]*2;for(const m of a)s+=WT[m*NB+b];W2[q+b]=s/(a.length+2);}}const t=WT;WT=W2;W2=t;W2.set(WT);}
+ const si=new Uint16Array(NV*4),sw=new Float32Array(NV*4);
+ for(let v=0;v<NV;v++){const q=node[v]*NB,top=[];for(let b=0;b<NB;b++)if(WT[q+b]>.02)top.push(b);top.sort((a,c)=>WT[q+c]-WT[q+a]);top.length=Math.min(4,top.length);let s=0;for(const b of top)s+=WT[q+b];top.forEach((b,k)=>{si[v*4+k]=b;sw[v*4+k]=WT[q+b]/s;});}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+ g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
+ const GB=N.map(n=>B[n]);N.forEach((n,i)=>{GB[i].position.copy(J[i]);if(PAR[n])GB[i].position.sub(J[N.indexOf(PAR[n])]);});
+ mat.skinning=true;const saved=GB.map(x=>x.rotation.clone());GB.forEach(x=>x.rotation.set(0,0,0));host.updateMatrixWorld(true);
+ const sm=new THREE.SkinnedMesh(g,mat);sm.frustumCulled=false;sm.castShadow=true;host.add(sm);sm.updateMatrixWorld(true);sm.bind(new THREE.Skeleton(GB));GB.forEach((x,i)=>x.rotation.copy(saved[i]));
+ const JO={};N.forEach((n,i)=>JO[n]=J[i]);return {J:JO,mesh:sm};}
 buildXerocModel=function(X){const M=window.XEROC_MODEL,S=3.5/(2*M.hs[1]),ct=M.ct,hp=a=>new V3((a[0]-ct[0])*S,(a[1]-ct[1])*S,(a[2]-ct[2])*S),NG=()=>new THREE.Group();
  X.g.children.forEach(c=>{if(c!==X.headG)c.visible=false;});X.headG.children.forEach(c=>{if(c!==X.halo&&c!==X.mask)c.visible=false;});X.mask.visible=false;
  // café
@@ -20,7 +55,7 @@ buildXerocModel=function(X){const M=window.XEROC_MODEL,S=3.5/(2*M.hs[1]),ct=M.ct
  X.mats.push(mat);const A={R,body,fL:fC,fR:fF,host,headG:X.headG,mask:X.mask.position.clone(),halo:X.halo.position.clone()};X.model=X.m12A=A;try{xerocEyeApply(X);}catch(e){console.warn('olho:',e);}if(X.eyeDecor)X.eyeDecor.g.position.copy(A.eye=x12EyePos(A));
  // combate
  const M2=window.XEROC2_MODEL;if(M2){const S2=3.5/(2*M2.hs[1]),h2=NG();h2.position.y=M2.hs[1]*S2;X.g.add(h2);const b2=NG(),hd=NG(),aL=NG(),aR=NG(),fL=NG(),fR=NG();h2.add(b2);b2.add(hd,aL,aR);aL.add(fL);aR.add(fR);const mt=x12Mat(M2);
-  const R2=mpRig(M2,{S:S2,host:h2,bones:[{name:'body',g:b2},{name:'head',g:hd,parent:'body'},{name:'armL',g:aL,parent:'body'},{name:'armR',g:aR,parent:'body'},{name:'foreL',g:fL,parent:'armL'},{name:'foreR',g:fR,parent:'armR'}],partBone:{body:'body',low:'body',head:'head',armL:'armL',armR:'armR',foreL:'foreL',foreR:'foreR'},R:.34,mat:mt,rootAt:new V3()});m12Smooth(R2.mesh.geometry);
+  const R2=x13Rig(M2,S2,h2,{body:b2,head:hd,armL:aL,armR:aR,foreL:fL,foreR:fR},mt);m12Smooth(R2.mesh.geometry);
   const q=a=>new V3((a[0]-M2.ct[0])*S2,(a[1]-M2.ct[1])*S2,(a[2]-M2.ct[2])*S2);X.m12B={R:R2,body:b2,fL,fR,aL,aR,host:h2,headG:hd,fight:true,mask:q(X12_MASK).sub(R2.J.head),halo:q(X12_HALO).sub(R2.J.head)};X.m12B.eye=x12EyePos(X.m12B);h2.visible=false;X.mats.push(mt);}
  const vis=X.g.visible;setXOp(X,X.op);X.g.visible=vis;};
 function x12Swap(on){const X=XEROC;if(!X||!X.m12A||!X.m12B)return;const to=on?X.m12B:X.m12A;if(X.model===to)return;if(on){cupOf(X);X.m12Top=X.cupTop;X.cupTop=null;}else X.cupTop=X.m12Top||X.cupTop;
@@ -33,18 +68,30 @@ U_TICKS.push(()=>{if(XEROC&&XEROC.model)x12Swap(x12Want());});
 {const xb=xbBegin;xbBegin=function(){const r=xb.apply(this,arguments);x12Swap(true);return r;};}
 xerocModelPose=function(X,dt,t){const Mo=X.model;dt=Math.min(dt,.05);const A=Mo.anim||(Mo.anim={sp:{},idleT:rnd(4,7),act:null,actT:0,last:X.pose});if(X.pose!==A.last){A.last=X.pose;A.act=null;const s=A.sp.bx;if(s)s.v-=.5;}
  const sp=A.sp,a=(o,p,v,w,z)=>{o.rotation.x=xSpring(sp,p+'x',v[0],dt,w,z);o.rotation.y=xSpring(sp,p+'y',v[1],dt,w,z);o.rotation.z=xSpring(sp,p+'z',v[2],dt,w,z);};
- const talk=typeof DLG!=='undefined'&&DLG.on&&DLG.txt&&DLG.s<DLG.txt.length,beat=Math.pow(Math.max(0,Math.sin(t*2.4)),3);let H=[0,0,0],lean=0;
- if(Mo.fight){const B=XB.B&&XB.B.active&&!XB.B.dying?XB.B:null,st=B?B.state:'',kn=XB.B&&XB.B.kneel,w=Math.sin(t*1.3);let aL=[-.06,0,.14+w*.03],aR=[-.06,0,-.14-w*.03],fL=[-.22,0,.05],fR=[-.22,0,-.05];
-  if(B){const k=Math.sin(t*5);switch(st){case 'lances':case 'spiral':aR=[-.85+k*.08,0,-.25];fR=[-.55,0,-.1];aL=[.12,0,.3];fL=[-.35,0,.1];lean=.06;break;
-    case 'rain':case 'fiat':case 'gen':case 'omni':case 'omnip':aL=[-.75+w*.05,0,.45];aR=[-.75+w*.05,0,-.45];fL=[-.6,0,.15];fR=[-.6,0,-.15];H=[-.18,0,0];lean=-.05;break;
-    case 'wave':aL=[-.9,0,.1];aR=[-.9,0,-.1];fL=[-.35,0,0];fR=[-.35,0,0];lean=.14;break;
-    case 'rush':aL=[.45,0,.35];aR=[.45,0,-.35];fL=[-.2,0,0];fR=[-.2,0,0];lean=.28;break;
-    default:aL=[-.12,0,.3+w*.04];aR=[-.12,0,-.3-w*.04];fL=[-.4,0,.14];fR=[-.4,0,-.14];}
-   if(B.tired>0){aL=[.05,0,.08];aR=[.05,0,-.08];fL=fR=[-.1,0,0];H=[.3,0,0];lean=.16;}}
+ const talk=typeof DLG!=='undefined'&&DLG.on&&DLG.txt&&DLG.s<DLG.txt.length,beat=Math.pow(Math.max(0,Math.sin(t*2.4)),3);let H=[0,0,0],lean=0,tw=0,roll=0;
+ if(Mo.fight){const B=XB.B&&XB.B.active&&!XB.B.dying?XB.B:null,st=B?B.state:'',kn=XB.B&&XB.B.kneel,w=Math.sin(t*1.3),T=B?B.st:0,ss=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
+  // flutuando: braços abertos e mãos respirando em fases diferentes
+  let aL=[-.2+Math.sin(t*1.1)*.06,.1,.24+w*.04],aR=[-.2+Math.sin(t*1.1+1.7)*.06,-.1,-.24-w*.04],fL=[-.55+Math.sin(t*1.4)*.1,0,0],fR=[-.55+Math.sin(t*1.4+1.2)*.1,0,0],W=6,Z=.7;
+  if(B){switch(st){
+    // lanças: puxa a mão direita para trás e arremessa a cada disparo (0,6 s), girando o tronco no golpe
+    case 'lances':{const up=(T%.6)/.6<.38;aR=up?[-1.9,-.25,-.55]:[-1.4,.05,-.12];fR=up?[-1.3,0,0]:[-.05,0,0];aL=[.3,0,.4];fL=[-.7,0,0];tw=up?-.18:.3;lean=up?-.02:.12;W=up?9:16;Z=up?.7:.48;break;}
+    // espiral: braços abertos girando como um maestro, tronco rodando
+    case 'spiral':{const q=t*7;aL=[-.35+Math.sin(q)*.4,0,1.15];aR=[-.35-Math.sin(q)*.4,0,-1.15];fL=[-.35+Math.cos(q)*.2,0,0];fR=[-.35-Math.cos(q)*.2,0,0];tw=Math.sin(t*3.2)*.35;roll=Math.sin(t*3.2+1)*.06;H=[0,0,Math.sin(t*3.2)*.12];W=10;break;}
+    // invocações: ergue os dois braços aos céus; na chuva as mãos descem a cada impacto
+    case 'rain':case 'fiat':case 'gen':case 'omnip':{const k=ss(T/.55),hit=st==='rain'?Math.pow(Math.max(0,Math.sin(T/.22*Math.PI)),4):Math.max(0,Math.sin(t*5))*.3;
+     aL=[-2.5*k+hit*.35,0,.4+.1*Math.sin(t*2)];aR=[-2.5*k+hit*.35,0,-.4-.1*Math.sin(t*2+1)];fL=fR=[-.3-.25*hit,0,0];H=[-.35*k,0,0];lean=-.08*k+hit*.04;W=8;break;}
+    // onisciência: mão no peito, a outra aberta ao lado
+    case 'omni':aR=[-1.05,0,-.15];fR=[-1.7,0,0];aL=[-.35,0,1+Math.sin(t*2)*.08];fL=[-.35,0,0];H=[.15,0,0];break;
+    // onda: recolhe as mãos e empurra as palmas para frente a cada anel (0,8 s)
+    case 'wave':{const up=(T%.8)/.8<.42;aL=up?[.4,0,.55]:[-1.5,0,.18];aR=up?[.4,0,-.55]:[-1.5,0,-.18];fL=fR=[up?-1.4:-.08,0,0];lean=up?-.06:.2;H=[up?-.1:.08,0,0];W=up?9:16;Z=up?.7:.5;break;}
+    // investida: braços jogados para trás como um cometa
+    case 'rush':aL=[.8,0,.5];aR=[.8,0,-.5];fL=fR=[-.15,0,0];lean=.45;H=[-.3,0,0];W=10;break;
+    default:aL=[-.3,0,.38+w*.05];aR=[-.3,0,-.38-w*.05];fL=[-.7,0,.1];fR=[-.7,0,-.1];}
+   if(B.tired>0){aL=[.05,0,.1];aR=[.05,0,-.1];fL=fR=[-.15,0,0];H=[.35,0,0];lean=.2;tw=0;roll=0;W=5;}}
   if(kn){aL=[-.2,0,.06];aR=[-.2,0,-.06];fL=fR=[-.25,0,0];H=[.35,0,0];lean=.22;}
   else{const hp=X.headG.getWorldPosition(tmpB),tg=CN.on?CN.cam.position:tmpC.set(P.pos.x,P.pos.y+1.6,P.pos.z),yw=wrapA(Math.atan2(tg.x-hp.x,tg.z-hp.z)-X.g.rotation.y);if(Math.abs(yw)<1.5){H=[H[0]+clamp(Math.atan2(hp.y-tg.y,Math.hypot(tg.x-hp.x,tg.z-hp.z)+.01),-.4,.4)*.5,clamp(yw,-.55,.55)*.75,0];}}
   if(talk){H[0]+=Math.sin(t*9.5)*.03;aR=[aR[0]-.12-beat*.12,aR[1],aR[2]];}
-  a(Mo.aL,'aL',aL,6,.7);a(Mo.aR,'aR',aR,6,.7);a(Mo.fL,'L',fL,6,.65);a(Mo.fR,'R',fR,6,.65);}
+  a(Mo.aL,'aL',aL,W,Z);a(Mo.aR,'aR',aR,W,Z);a(Mo.fL,'L',fL,W,Z);a(Mo.fR,'R',fR,W,Z);if(Mo.hy0===undefined)Mo.hy0=Mo.host.position.y;Mo.host.position.y=Mo.hy0+Math.sin(t*1.6)*.07;}
  else{if(X.pose==='idle'){A.idleT-=dt;if(!A.act&&A.idleT<=0){A.act=Math.random()<.6?'sip':'flourish';A.actT=0;A.idleT=rnd(6,10);}}else A.act=null;
   let ak=0;if(A.act){const D=A.act==='sip'?2.8:1.9;A.actT+=dt;ak=Math.sin(Math.min(1,A.actT/D)*Math.PI);ak=ak*ak*(3-2*ak);if(A.act==='sip'&&A.actT>=1.5&&A.actT-dt<1.5)X.blow=.45;if(A.actT>=D)A.act=null;}
   const SIP=[-.42,.06,-.1];let C_=[Math.sin(t*.8)*.03,0,0],F=[-.06+Math.sin(t*.9)*.04,0,.04];
@@ -60,7 +107,7 @@ xerocModelPose=function(X,dt,t){const Mo=X.model;dt=Math.min(dt,.05);const A=Mo.
   const tgt=CN.on?CN.cam.position:tmpC.set(P.pos.x,P.pos.y+1.6,P.pos.z),hp=X.headG.getWorldPosition(tmpB),yw=wrapA(Math.atan2(tgt.x-hp.x,tgt.z-hp.z)-X.g.rotation.y),ds=Math.hypot(tgt.x-hp.x,tgt.z-hp.z);
   if(Math.abs(yw)<1.5&&ds<40){H[1]+=clamp(yw,-.5,.5)*.7;if(X.pose!=='nod')H[0]+=clamp(Math.atan2(hp.y-tgt.y,ds+.01),-.3,.3)*.5;}
   a(Mo.fL,'L',C_);a(Mo.fR,'R',F);}
- a(Mo.headG,'H',H,6,.7);const br=Math.sin(t*1.5);Mo.body.scale.set(1+.007*br,1,1+.009*br);Mo.body.rotation.x=xSpring(sp,'bx',lean+br*.008,dt,5,.45);Mo.body.rotation.z=Math.sin(t*.6)*.016;Mo.body.rotation.y=Math.sin(t*.35)*.04;
+ a(Mo.headG,'H',H,6,.7);const br=Math.sin(t*1.5);Mo.body.scale.set(1+.007*br,1,1+.009*br);Mo.body.rotation.x=xSpring(sp,'bx',lean+br*.008,dt,5,.45);Mo.body.rotation.z=xSpring(sp,'bz',roll+Math.sin(t*.6)*.016,dt,6,.6);Mo.body.rotation.y=xSpring(sp,'by',tw+Math.sin(t*.35)*.04,dt,7,.6);
  X.halo.rotation.z+=dt*.25;X.halo.scale.setScalar(1.9*(1+.035*Math.sin(t*2.1)));};
 
 // ---------- AETHELIS ----------
