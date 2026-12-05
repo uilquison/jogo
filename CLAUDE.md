@@ -38,24 +38,24 @@ O mundo também tem:
 1. **`dominio-de-xeroc.html`** (~6 mil linhas) é a base: CSS do HUD, telas (início, pausa, morte, créditos) e um `<script>` grande com renderer, céu, terreno, jogador, armas, os 7 chefes (seções `// ===== [1] AETHELGARD…`), cutscenes, Memorial, Arauto, loja, etc. Para navegar, procure os comentários `// ---------- nome ----------`.
 2. **`*-model.js`**: dados de modelos 3D (`window.XXX_MODEL={...}`, malhas comprimidas com meshopt, convertidas de `.glb`). Não editar à mão. Os `.glb` originais ficam fora do repositório (`.gitignore`).
 3. **`player-anims.js`**: animações Mixamo do jogador. **`tema-musica.js`**: música tema (dados).
-4. **`upd-1` … `upd-29`**: atualizações. Cada uma **embrulha as funções da base** em vez de editá-las:
+4. **`upd-1` … `upd-30`**: atualizações. Cada uma **embrulha as funções da base** em vez de editá-las:
    ```js
    {const rv=renderViews; renderViews=function(){ a13Tick(); return rv.apply(this,arguments); };}
    ```
    e usa `U_TICKS.push(fn)` (criado no upd-1) para rodar algo a cada quadro de jogo. O cabeçalho de cada upd descreve o que ele faz.
-5. **Ordem de carregamento:** o HTML carrega só os upd-1 a 13. **O final de `upd-13-armas-armadura.js` (linha ~107) injeta o resto**: upd-14 a 29 e os modelos kaelor, vexis, ceif, diap, apeiron e arauto. **Uma atualização nova (upd-30…) tem que entrar nessa lista**, senão não carrega.
+5. **Ordem de carregamento:** o HTML carrega só os upd-1 a 13. **O final de `upd-13-armas-armadura.js` (linha ~107) injeta o resto**: upd-14 a 30 e os modelos kaelor, vexis, ceif, diap, apeiron e arauto. **Uma atualização nova (upd-31…) tem que entrar nessa lista**, senão não carrega.
 6. **`veu-astral.html`** é um jogo separado e menor ("Véu Astral", 3 chefes: Colosso Cristalino, Serpente Nebular e Arauto do Vazio). Parece um protótipo e não tem ligação com o jogo principal.
 
 ## Onde mexer
 - **Armas:** `WEAP` em `dominio-de-xeroc.html` (~1469). Nomes e números são sobrescritos depois por `upd-2`, `upd-7` e `upd-11-balanco.js`.
 - **Vida e defesa dos chefes:** `RBAL.boss` em `upd-11-balanco.js`.
-- **Velocidade e dano extra de Xeroc, Devorador e Null:** `FURIA` em `upd-20-chefes-furia.js`. Ajustes do Null em `upd-27-ajustes.js`.
+- **Velocidade e dano extra de Xeroc, Devorador e Null:** `FURIA` em `upd-20-chefes-furia.js`. Ajustes do Null e do Devorador (`DEVF`: ritmo próprio 2,15 e dano 1,7× em vez de 2,5/2×) em `upd-27-ajustes.js`.
 - **Jogador:** HP 1000 e voo de 5 s (`FLY_MAX`) em `dominio-de-xeroc.html` (~1467).
 - **Controles:** listeners de teclado e mouse em `dominio-de-xeroc.html` (~3127).
 - **Fluxo:** `beginBoss`, `bossDeath`, `playerDie`, `respawn`, `openingCine`. Loop principal: `frame` → `gameFrame` / `cineFrame`.
 - **Barras de vida dos chefes:** cada chefe tem a sua em `upd-28-barras-chefes.js` (objeto `TH`, um tema por chefe: `html`, `init`, `tick`, `hit`, `phase`, `draw`). A do Xeroc só aparece com `END.phase==='XEROC_FIGHT'`; fora disso fica a barra padrão. O preenchimento usa as variáveis CSS `--hp`/`--chip` com `clip-path`, não `scaleX`.
 - **Animações de entrada da UI:** `upd-17-ui-cutscenes.js` (deslize do HUD, barra de voo, abertura padrão das barras de chefe) + `upd-29-ui-entradas.js` (varredura da Raiva/Adrenalina, células de dash, olho do Null, correntes/clarão do Xeroc). Ambos reagem à classe `.hud.u17in` e a um `MutationObserver` no atributo `hidden` de `#boss`.
-- **Músicas:** `TRACKS` (música gerada por código), `upd-6-musica-arvores.js` e `tema-musica.js`.
+- **Músicas:** `TRACKS` (música gerada por código), `upd-6-musica-arvores.js` e `tema-musica.js`. As faixas em arquivo ficam em `musicas/`: `devorador-tema.m4a`, `xeroc-tema.m4a`, `null-tema.m4a`, `xm99-tema.m4a` e `ambiente.m4a` (no lugar da faixa procedural `calm`; abaixa sozinha quando a música tema do Memorial/créditos toca). Para trocar a música de outro chefe, acrescente uma linha em `FT` no upd-30 (chave = nome da faixa em `TRACKS`, ex.: `b1`). Elas são carregadas pelo `upd-30-musicas-arena.js` via `fetch` → blob, para poder pular no tempo mesmo sem suporte a Range no servidor. **A pasta `musicas/` está no `.gitignore`** (não vai para o GitHub): sem ela, o jogo usa a música procedural.
 
 ## Cuidados
 - Como cada upd embrulha o anterior, **um mesmo valor pode ser definido em 2 ou 3 lugares**. Confira sempre o upd de número mais alto que mexe naquilo (ex.: o upd-25 corrige a Exo-lança, que tinha ficado com o modelo errado por causa disso).

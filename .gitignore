@@ -4,3 +4,5 @@ __*.html
 __*.bin
 # modelos originais pesados (o jogo usa as versões compactas *-model.js)
 *.glb
+# músicas (arquivos grandes do YouTube; ficam só no PC)
+musicas/
