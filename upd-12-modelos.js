@@ -13,7 +13,9 @@ function x12EyePos(Mo){const pa=Mo.R.mesh.geometry.attributes.position.array;let
 // Xeroc (combate): no corte original as peças "arm" são só a ombreira e "fore" é o braço inteiro, então o "cotovelo"
 // ficava logo abaixo do ombro e o braço girava duro. Aqui braço+antebraço viram uma cadeia cortada no cotovelo de verdade
 // (meio do comprimento ombro→mão), com o cotovelo no centro da seção do braço e pesos misturados suavemente.
-function x13Rig(M,S,host,B,mat){const V=THREE.Vector3,N=['body','head','armL','armR','foreL','foreR'],PAR={head:'body',armL:'body',armR:'body',foreL:'armL',foreR:'armR'},NB=6,tv=new V();
+// padBody (corpo do café, upd-31): a peça "arm" (ombreira + manto lateral) fica presa ao tronco, como no rig antigo;
+// o ombro passa a ser a costura ombreira↔braço e só a peça "fore" (o braço) se divide entre ombro e cotovelo.
+function x13Rig(M,S,host,B,mat,padBody){const V=THREE.Vector3,N=['body','head','armL','armR','foreL','foreR'],PAR={head:'body',armL:'body',armR:'body',foreL:'armL',foreR:'armR'},NB=6,tv=new V();
  const PB={body:0,low:0,head:1,armL:2,armR:3,foreL:4,foreR:5},parts=M.parts.filter(p=>PB[p.name]!==undefined);let NV=0,NI=0;parts.forEach(p=>{NV+=p.n;NI+=p.ni;});
  const pos=new Float32Array(NV*3),uv=new Float32Array(NV*2),own=new Uint8Array(NV),idx=new Uint32Array(NI);let vo=0,io=0;
  parts.forEach(p=>{const g=mpDecode(M,p,S),pa=g.attributes.position.array,ia=g.index.array;pos.set(pa,vo*3);uv.set(g.attributes.uv.array,vo*2);own.fill(PB[p.name],vo,vo+p.n);for(let i=0;i<p.ni;i++)idx[io+i]=ia[i]+vo;vo+=p.n;io+=p.ni;});
@@ -23,20 +25,22 @@ function x13Rig(M,S,host,B,mat){const V=THREE.Vector3,N=['body','head','armL','a
  const cen=L=>{const c=new V();let n=0;for(let v=0;v<NV;v++)if(L.includes(own[v])){c.x+=pos[v*3];c.y+=pos[v*3+1];c.z+=pos[v*3+2];n++;}return c.divideScalar(Math.max(1,n));};
  const J=[new V(),seam(0,1)||cen([1])];const WT0=new Float32Array(NV*NB);
  // cadeia de cada braço: ombro (costura com o tronco ou topo da ombreira) → mão (vértice mais distante)
- for(const [ia,fa] of [[2,4],[3,5]]){const sh=seam(0,ia)||seam(0,fa)||cen([ia]);let far=0,hv=-1;
-  for(let v=0;v<NV;v++)if(own[v]===ia||own[v]===fa){const d=tv.set(pos[v*3],pos[v*3+1],pos[v*3+2]).distanceToSquared(sh);if(d>far){far=d;hv=v;}}
+ for(const [ia,fa] of [[2,4],[3,5]]){const sh=padBody?(seam(ia,fa)||seam(0,fa)||cen([ia])):(seam(0,ia)||seam(0,fa)||cen([ia]));let far=0,hv=-1;
+  for(let v=0;v<NV;v++)if(own[v]===fa||!padBody&&own[v]===ia){const d=tv.set(pos[v*3],pos[v*3+1],pos[v*3+2]).distanceToSquared(sh);if(d>far){far=d;hv=v;}}
   const hand=new V(pos[hv*3],pos[hv*3+1],pos[hv*3+2]),ax=hand.clone().sub(sh),L=ax.length();ax.divideScalar(L);
   const tOf=v=>(pos[v*3]-sh.x)*ax.x+(pos[v*3+1]-sh.y)*ax.y+(pos[v*3+2]-sh.z)*ax.z,TE=.46;
   const el=new V();let n=0;for(let v=0;v<NV;v++)if((own[v]===ia||own[v]===fa)&&Math.abs(tOf(v)/L-TE)<.03){el.x+=pos[v*3];el.y+=pos[v*3+1];el.z+=pos[v*3+2];n++;}
   if(n)el.divideScalar(n);else el.copy(sh).addScaledVector(ax,L*TE);J[ia]=sh;J[fa]=el;
-  for(let v=0;v<NV;v++)if(own[v]===ia||own[v]===fa){const t=tOf(v)/L,k=Math.max(0,Math.min(1,(t-(TE-.07))/.14)),s=k*k*(3-2*k);WT0[v*NB+ia]=1-s;WT0[v*NB+fa]=s;}}
+  for(let v=0;v<NV;v++)if(own[v]===fa||!padBody&&own[v]===ia){const t=tOf(v)/L,k=Math.max(0,Math.min(1,(t-(TE-.12))/.24)),s=k*k*(3-2*k);WT0[v*NB+ia]=1-s;WT0[v*NB+fa]=s;}
+  if(padBody)for(let v=0;v<NV;v++)if(own[v]===ia)WT0[v*NB]=1;}
  for(let v=0;v<NV;v++)if(own[v]<2)WT0[v*NB+own[v]]=1;
  // pesos por nó (média dos vértices coincidentes) + difusão perto do ombro e do pescoço
  let WT=new Float32Array(NN*NB);const cnt=new Uint16Array(NN);for(let v=0;v<NV;v++){const q=node[v];cnt[q]++;for(let b=0;b<NB;b++)WT[q*NB+b]+=WT0[v*NB+b];}
  for(let k=0;k<NN;k++)for(let b=0;b<NB;b++)WT[k*NB+b]/=cnt[k];
  const adj=Array.from({length:NN},()=>[]);for(let i=0;i<NI;i+=3)for(let k=0;k<3;k++){const a=node[idx[i+k]],c=node[idx[i+(k+1)%3]];if(a!==c){adj[a].push(c);adj[c].push(a);}}
- const R2=(.3)**2,act=[];for(let k=0;k<NN;k++)for(const i of [1,2,3]){const j=J[i],dx=np[k*3]-j.x,dy=np[k*3+1]-j.y,dz=np[k*3+2]-j.z;if(dx*dx+dy*dy+dz*dz<R2){act.push(k);break;}}
- let W2=new Float32Array(WT);for(let it=0;it<24;it++){for(const k of act){const a=adj[k],q=k*NB;for(let b=0;b<NB;b++){let s=WT[q+b]*2;for(const m of a)s+=WT[m*NB+b];W2[q+b]=s/(a.length+2);}}const t=WT;WT=W2;W2=t;W2.set(WT);}
+ // (upd-31) raio maior no ombro e difusão também no cotovelo: o corte braço/ombreira/manto ficava duro e "puxava" a roupa
+ const RJ=[0,.3,.42,.42,.3,.3],act=[];for(let k=0;k<NN;k++)for(const i of [1,2,3,4,5]){const j=J[i],dx=np[k*3]-j.x,dy=np[k*3+1]-j.y,dz=np[k*3+2]-j.z;if(dx*dx+dy*dy+dz*dz<RJ[i]*RJ[i]){act.push(k);break;}}
+ let W2=new Float32Array(WT);for(let it=0;it<36;it++){for(const k of act){const a=adj[k],q=k*NB;for(let b=0;b<NB;b++){let s=WT[q+b]*2;for(const m of a)s+=WT[m*NB+b];W2[q+b]=s/(a.length+2);}}const t=WT;WT=W2;W2=t;W2.set(WT);}
  const si=new Uint16Array(NV*4),sw=new Float32Array(NV*4);
  for(let v=0;v<NV;v++){const q=node[v]*NB,top=[];for(let b=0;b<NB;b++)if(WT[q+b]>.02)top.push(b);top.sort((a,c)=>WT[q+c]-WT[q+a]);top.length=Math.min(4,top.length);let s=0;for(const b of top)s+=WT[q+b];top.forEach((b,k)=>{si[v*4+k]=b;sw[v*4+k]=WT[q+b]/s;});}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
@@ -48,11 +52,12 @@ function x13Rig(M,S,host,B,mat){const V=THREE.Vector3,N=['body','head','armL','a
 buildXerocModel=function(X){const M=window.XEROC_MODEL,S=3.5/(2*M.hs[1]),ct=M.ct,hp=a=>new V3((a[0]-ct[0])*S,(a[1]-ct[1])*S,(a[2]-ct[2])*S),NG=()=>new THREE.Group();
  X.g.children.forEach(c=>{if(c!==X.headG)c.visible=false;});X.headG.children.forEach(c=>{if(c!==X.halo&&c!==X.mask)c.visible=false;});X.mask.visible=false;
  // café
- const host=NG(),body=NG(),fC=NG(),fF=NG();host.position.y=M.hs[1]*S;X.g.add(host);host.add(body);X.g.remove(X.headG);body.add(X.headG,fC,fF);X.headG.rotation.set(0,0,0);
- const mat=x12Mat(M),R=mpRig(M,{S,host,bones:[{name:'body',g:body},{name:'head',g:X.headG,parent:'body'},{name:'cupArm',g:fC,parent:'body'},{name:'freeArm',g:fF,parent:'body'}],partBone:{body:'body',low:'body',armL:'body',armR:'body',head:'head',foreR:'cupArm',foreL:'freeArm'},R:.28,mat,rootAt:new V3()});m12Smooth(R.mesh.geometry);
+ // (upd-31) ombro + cotovelo em cada braço, como no corpo de combate: antes o braço inteiro era uma peça só, girando no ombro
+ const host=NG(),body=NG(),aC=NG(),aF=NG(),fC=NG(),fF=NG();host.position.y=M.hs[1]*S;X.g.add(host);host.add(body);X.g.remove(X.headG);body.add(X.headG,aC,aF);aC.add(fC);aF.add(fF);X.headG.rotation.set(0,0,0);
+ const mat=x12Mat(M),R=x13Rig(M,S,host,{body,head:X.headG,armL:aF,armR:aC,foreL:fF,foreR:fC},mat,true);R.J.cupArm=R.J.foreR;m12Smooth(R.mesh.geometry);
  X.mask.position.copy(hp(X12_MASK)).sub(R.J.head);X.mask.scale.set(.8,.85,.8);X.halo.position.copy(hp(X12_HALO)).sub(R.J.head);X.halo.scale.setScalar(1.9);
- const cp=M.parts.find(p=>p.name==='cup');if(cp){const cm=mat.clone();cm.skinning=false;const geo=m12Smooth(mpDecode(M,cp,S));geo.computeBoundingBox();const bb=geo.boundingBox,c0=bb.getCenter(new V3()),holder=NG();holder.position.copy(c0).sub(R.J.cupArm);fC.add(holder);const cm3=new THREE.Mesh(geo,cm);cm3.position.copy(c0).negate();cm3.castShadow=true;holder.add(cm3);const top=new THREE.Object3D();top.position.y=bb.max.y-c0.y;holder.add(top);X.cupTop=top;X.cup=null;X.cupHome=null;X.mats.push(cm);}
- X.mats.push(mat);const A={R,body,fL:fC,fR:fF,host,headG:X.headG,mask:X.mask.position.clone(),halo:X.halo.position.clone()};X.model=X.m12A=A;try{xerocEyeApply(X);}catch(e){console.warn('olho:',e);}if(X.eyeDecor)X.eyeDecor.g.position.copy(A.eye=x12EyePos(A));
+ const cp=M.parts.find(p=>p.name==='cup');if(cp){const cm=mat.clone();cm.skinning=false;const geo=m12Smooth(mpDecode(M,cp,S));geo.computeBoundingBox();const bb=geo.boundingBox,c0=bb.getCenter(new V3()),holder=NG();holder.position.copy(c0).sub(R.J.foreR);fC.add(holder);const cm3=new THREE.Mesh(geo,cm);cm3.position.copy(c0).negate();cm3.castShadow=true;holder.add(cm3);const top=new THREE.Object3D();top.position.y=bb.max.y-c0.y;holder.add(top);X.cupTop=top;X.cup=null;X.cupHome=null;X.mats.push(cm);}
+ X.mats.push(mat);const A={R,body,fL:fC,fR:fF,aC,aF,host,headG:X.headG,mask:X.mask.position.clone(),halo:X.halo.position.clone()};X.model=X.m12A=A;try{xerocEyeApply(X);}catch(e){console.warn('olho:',e);}if(X.eyeDecor)X.eyeDecor.g.position.copy(A.eye=x12EyePos(A));
  // combate
  const M2=window.XEROC2_MODEL;if(M2){const S2=3.5/(2*M2.hs[1]),h2=NG();h2.position.y=M2.hs[1]*S2;X.g.add(h2);const b2=NG(),hd=NG(),aL=NG(),aR=NG(),fL=NG(),fR=NG();h2.add(b2);b2.add(hd,aL,aR);aL.add(fL);aR.add(fR);const mt=x12Mat(M2);
   const R2=x13Rig(M2,S2,h2,{body:b2,head:hd,armL:aL,armR:aR,foreL:fL,foreR:fR},mt);m12Smooth(R2.mesh.geometry);

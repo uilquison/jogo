@@ -38,22 +38,25 @@ O mundo também tem:
 1. **`dominio-de-xeroc.html`** (~6 mil linhas) é a base: CSS do HUD, telas (início, pausa, morte, créditos) e um `<script>` grande com renderer, céu, terreno, jogador, armas, os 7 chefes (seções `// ===== [1] AETHELGARD…`), cutscenes, Memorial, Arauto, loja, etc. Para navegar, procure os comentários `// ---------- nome ----------`.
 2. **`*-model.js`**: dados de modelos 3D (`window.XXX_MODEL={...}`, malhas comprimidas com meshopt, convertidas de `.glb`). Não editar à mão. Os `.glb` originais ficam fora do repositório (`.gitignore`).
 3. **`player-anims.js`**: animações Mixamo do jogador. **`tema-musica.js`**: música tema (dados).
-4. **`upd-1` … `upd-30`**: atualizações. Cada uma **embrulha as funções da base** em vez de editá-las:
+4. **`upd-1` … `upd-31`**: atualizações. Cada uma **embrulha as funções da base** em vez de editá-las:
    ```js
    {const rv=renderViews; renderViews=function(){ a13Tick(); return rv.apply(this,arguments); };}
    ```
    e usa `U_TICKS.push(fn)` (criado no upd-1) para rodar algo a cada quadro de jogo. O cabeçalho de cada upd descreve o que ele faz.
-5. **Ordem de carregamento:** o HTML carrega só os upd-1 a 13. **O final de `upd-13-armas-armadura.js` (linha ~107) injeta o resto**: upd-14 a 30 e os modelos kaelor, vexis, ceif, diap, apeiron e arauto. **Uma atualização nova (upd-31…) tem que entrar nessa lista**, senão não carrega.
+5. **Ordem de carregamento:** o HTML carrega só os upd-1 a 13. **O final de `upd-13-armas-armadura.js` (linha ~107) injeta o resto**: upd-14 a 31 e os modelos kaelor, vexis, ceif, diap, apeiron e arauto. **Uma atualização nova (upd-32…) tem que entrar nessa lista**, senão não carrega.
 6. **`veu-astral.html`** é um jogo separado e menor ("Véu Astral", 3 chefes: Colosso Cristalino, Serpente Nebular e Arauto do Vazio). Parece um protótipo e não tem ligação com o jogo principal.
 
 ## Onde mexer
 - **Armas:** `WEAP` em `dominio-de-xeroc.html` (~1469). Nomes e números são sobrescritos depois por `upd-2`, `upd-7` e `upd-11-balanco.js`.
 - **Vida e defesa dos chefes:** `RBAL.boss` em `upd-11-balanco.js`.
-- **Velocidade e dano extra de Xeroc, Devorador e Null:** `FURIA` em `upd-20-chefes-furia.js`. Ajustes do Null e do Devorador (`DEVF`: ritmo próprio 2,15 e dano 1,7× em vez de 2,5/2×) em `upd-27-ajustes.js`.
+- **Velocidade e dano extra de Xeroc, Devorador e Null:** `FURIA` em `upd-20-chefes-furia.js`. O TASKKILL do Null (abaixo de 15%) é um laser de falhas que persegue o jogador por 5 s (`TKL` em `upd-17-null-pesadelo.js`; lento e grosso, com chegada demorada; encostar = morte com a tela `null-venceu.jpg` e a luta do Null recomeça do início, sem tela de título); o Null não inverte mais os controles. Na Fase 2 do Null uma barreira de erro (`BAR_R`, mesmo arquivo) segura o jogador na borda da arena para não cair no vazio. Ajustes do Null e do Devorador (`DEVF`: ritmo próprio 2,15 e dano 1,7× em vez de 2,5/2×) em `upd-27-ajustes.js`.
 - **Jogador:** HP 1000 e voo de 5 s (`FLY_MAX`) em `dominio-de-xeroc.html` (~1467).
 - **Controles:** listeners de teclado e mouse em `dominio-de-xeroc.html` (~3127).
 - **Fluxo:** `beginBoss`, `bossDeath`, `playerDie`, `respawn`, `openingCine`. Loop principal: `frame` → `gameFrame` / `cineFrame`.
 - **Barras de vida dos chefes:** cada chefe tem a sua em `upd-28-barras-chefes.js` (objeto `TH`, um tema por chefe: `html`, `init`, `tick`, `hit`, `phase`, `draw`). A do Xeroc só aparece com `END.phase==='XEROC_FIGHT'`; fora disso fica a barra padrão. O preenchimento usa as variáveis CSS `--hp`/`--chip` com `clip-path`, não `scaleX`.
+- **Animação do Xeroc:** dois corpos (`upd-12-modelos.js`): café (história) e combate (despertar/luta), ambos com ombro + cotovelo pelo `x13Rig` (no café a ombreira fica presa ao tronco: `padBody`). Poses em `xerocModelPose` (upd-12) + ajustes de cutscene em `upd-31-xeroc-anim.js` (cotovelos do café, poses de cutscene do corpo de combate, olhar e peso). Cuidado: a manga comprida do café é presa ao braço e vira uma "prancha" se o ombro subir muito. Na luta a lança (`XB.lance`) é presa à mão direita do corpo de combate (embrulho de `xbMake`/`B.anim` no upd-31), em pé como um cajado.
+- **Arena do Xeroc:** raio `XR` (170) no topo de `upd-5-xeroc.js`; chão, falésia, grama, flores, vaga-lumes, e limite do jogador seguem `XR`; o Xeroc não tem limite (o avanço dele pode sair da arena). O pilar de luz fica em z=-215, fora da arena. O Sétimo Dia dura 20 s e cada Pilar da Criação destruído dá +3 s (`XB.sev.t`).
+- **Atalhos de teste extras:** `?boss=8` vai direto para a luta do Xeroc; `?boss=9` vai direto para a cutscene da escolha final (upd-5).
 - **Animações de entrada da UI:** `upd-17-ui-cutscenes.js` (deslize do HUD, barra de voo, abertura padrão das barras de chefe) + `upd-29-ui-entradas.js` (varredura da Raiva/Adrenalina, células de dash, olho do Null, correntes/clarão do Xeroc). Ambos reagem à classe `.hud.u17in` e a um `MutationObserver` no atributo `hidden` de `#boss`.
 - **Músicas:** `TRACKS` (música gerada por código), `upd-6-musica-arvores.js` e `tema-musica.js`. As faixas em arquivo ficam em `musicas/`: `devorador-tema.m4a`, `xeroc-tema.m4a`, `null-tema.m4a`, `xm99-tema.m4a` e `ambiente.m4a` (no lugar da faixa procedural `calm`; abaixa sozinha quando a música tema do Memorial/créditos toca). Para trocar a música de outro chefe, acrescente uma linha em `FT` no upd-30 (chave = nome da faixa em `TRACKS`, ex.: `b1`). Elas são carregadas pelo `upd-30-musicas-arena.js` via `fetch` → blob, para poder pular no tempo mesmo sem suporte a Range no servidor. **A pasta `musicas/` está no `.gitignore`** (não vai para o GitHub): sem ela, o jogo usa a música procedural.
 
