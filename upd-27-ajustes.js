@@ -1,0 +1,28 @@
+'use strict';
+// =====================================================================
+//  ATUALIZAÇÃO · 27 — ajustes
+//  · NULL AVATAR: os golpes continuam com a velocidade da Fúria (2,5×), mas o intervalo entre um padrão
+//    e o próximo agora corre bem mais devagar (1,4× na fase 1, 1,7× no Zero Absoluto) e sempre há uma
+//    pequena pausa para respirar. Antes o intervalo também corria a 2,5× e, na fase 2, o próximo padrão
+//    começava antes do anterior terminar → spam.
+//  · DIÁLOGO COM O ARAUTO: a câmera mirava nos pés (usava a altura do modelo antigo); agora mira no capuz.
+// =====================================================================
+{
+const NPACE={cd1:1.4,cd2:1.7,gap1:.3,gap2:.15};window.NPACE=NPACE;
+{const ub=updateBoss;updateBoss=function(B,dt){const N=window.NP;
+ if(!B||B.id!=='null'||!N||!B.active||B.dying||!(typeof FURIA!=='undefined'&&FURIA.ids.null))return ub(B,dt);
+ const p2=B.phase>1,f=(B.slowT>0?.65:1)*(B.stunT>0?0:1)*B.speedMul*FURIA.ritmo,want=dt*(p2?NPACE.cd2:NPACE.cd1);
+ // compensa: a IA vai descontar dt·f do intervalo; queremos que desconte só dt·ritmo-do-intervalo
+ const pre=N.cd,adj=Math.max(0,dt*f-want);N.cd+=adj;const exp=N.cd-dt*f;
+ const r=ub(B,dt);
+ if(N.cd>exp+1e-4&&N.cd>pre-want+1e-4)N.cd+=p2?NPACE.gap2:NPACE.gap1;   // escolheu um padrão novo: respiro extra
+ return r;};}
+
+// câmera de diálogo do Arauto: mira na cabeça do modelo novo
+{const tt=talkTarget;talkTarget=function(){const r=tt.apply(this,arguments);
+ const D=MEM.dlg;if(r&&D&&D.at&&HER.g&&D.at.distanceTo(HER.base)<.01&&window.W25&&W25.herRig){const R=W25.herRig,b=R.body;
+  if(!b.geometry.boundingBox)b.geometry.computeBoundingBox();const bb=b.geometry.boundingBox;
+  b.updateMatrixWorld(true);b.localToWorld(TALK.H.set(0,bb.max.y-(bb.max.y-bb.min.y)*.13,.15));TALK.dist=4.2;TALK.side=.55;}
+ return r;};}
+window.U27=true;
+}

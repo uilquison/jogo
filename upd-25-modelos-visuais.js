@@ -72,12 +72,12 @@ function arautoBuild(){const M=window.ARAUTO_MODEL;if(!M||!HER.g||W25.her)return
  const bodyBB=parts.body.boundingBox;HER.model={m:body,mat,orb:HER.lantern.position.clone(),n:1};body.position.y=0;
  // a caixa de diálogo mede a altura da cabeça por m.position.y + bb.max.y: aqui o rig já está deslocado
  body.position.y=0;rig.userData.y0=y0;
- W25.herRig={rig,body,halo,ring,mat,mat2,halo0:halo&&halo.position.clone(),ring0:ring&&ring.position.clone()};
+ W25.herRig={rig,body,halo,ring,mat,mat2,halo0:halo&&halo.position.clone(),ring0:ring&&ring.position.clone()};W25.herParts=parts;W25.HU=HU;W25.y0=y0;
  // retrato do diálogo com o modelo novo
  let tries=0;const go=()=>{const ok=[mat.map,mat.emissiveMap].every(t=>!t||(t.image&&t.image.complete&&t.image.naturalWidth));if(!ok&&++tries<60){setTimeout(go,150);return;}
   try{const gb=parts.body.clone();gb.translate(0,0,0);heraldPortrait(gb,mpMaterial(M,{emissiveIntensity:1.35,side:THREE.DoubleSide}),bodyBB);}catch(e){console.warn('retrato 25:',e);}};go();}
 ready(()=>{let n=0;const iv=setInterval(()=>{if(HER.g||++n>100){clearInterval(iv);try{arautoBuild();}catch(e){console.warn('arauto 25:',e);}}},200);});
-U_TICKS.push(function her25(dt){const R=W25.herRig;if(!R||!HER.g||!HER.g.visible)return;const t=HER.t||clock.elapsedTime;HU.uT.value=t;
+U_TICKS.push(function her25(dt){const R=W25.herRig;if(!R||!HER.g||!(HER.g.visible||(window.U17&&U17.her)))return;const t=HER.t||clock.elapsedTime;HU.uT.value=t;
  // cabeça acompanha o jogador além do giro do corpo (o corpo gira devagar)
  const p=HER.g.position,yawT=Math.atan2(P.pos.x-p.x,P.pos.z-p.z);HU.uYaw.value=lerp(HU.uYaw.value,clamp(wrapA(yawT-HER.g.rotation.y),-.8,.8),Math.min(1,dt*4));
  const talk=P.pos.distanceTo(p)<7?1:0;HU.uTalk.value=lerp(HU.uTalk.value,talk,Math.min(1,dt*3));

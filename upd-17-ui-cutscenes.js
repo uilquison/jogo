@@ -222,13 +222,13 @@ function buildStage(){const st={sets:{}},root=new THREE.Group();root.position.co
 function showSet(st,n){for(const k in st.sets)st.sets[k].visible=+k===n;}
 
 // ---------- PRÓLOGO: A SINFONIA INTERROMPIDA ----------
-function prologue(){if(!U17.root){U17.root=new THREE.Group();scene.add(U17.root);}const st=U17.stage=buildStage();U17.pro=true;U17.hidePlayer=true;U17.hold=0;placePlayer();setMusic(null);
+function prologue(){if(!U17.root){U17.root=new THREE.Group();scene.add(U17.root);}const st=U17.stage=buildStage();try{window.U26&&U26.stage(st);}catch(e){console.warn('u26 stage',e);}U17.pro=true;U17.hidePlayer=true;U17.hold=0;placePlayer();setMusic(null);
  hud.classList.add('u17wide','u17snap');requestAnimationFrame(()=>requestAnimationFrame(()=>hud.classList.remove('u17snap')));$('u17skTx').textContent='SEGURE ESPAÇO · PULAR';$('u17skip').classList.add('on');
  const E=st.enc.uniforms,X=XEROC,xs={p:X.g.position.clone(),r:X.g.rotation.y,s:X.g.scale.x,by:X.baseY,op:X.op,pose:X.pose};U17.xs=xs;
  let scratch=0,ink=null,freeze=false,ticks=0,morseT=-1,leafFall=0,xer=false,nulT=-1;
  const vael=st.vael,D=st.deity,N=st.nul;
  const seq={blendIn:0,skip:false,clear:true,
-  upd(dt,t){E.uT.value+=dt;if(xer)updateXeroc(dt);
+  upd(dt,t){E.uT.value+=dt;if(xer)updateXeroc(dt);if(window.U26)try{U26.pupd(dt,t,st,xer);}catch(e){console.warn('u26 pupd',e);}
    st.seals.R.forEach(r=>r.rotation.y+=dt*r.userData.sp);st.hRings.forEach((r,i)=>{r.rotation.x+=dt*(.4+i*.2);r.rotation.y+=dt*(.3-i*.15);});},
   shots:[
   // CENA 0 — as margens do cosmos (0:00–0:12)
@@ -338,7 +338,7 @@ function initial(fromPro,skipped){U17.ini=true;U17.iniDone=false;U17.hold=0;U17.
  const chest=()=>typeof uChest==='function'?uChest().clone():P.pos.clone().add(v3(0,1.3,0));
  const behind=(t)=>{const a=-.35;return v3(SP.x+Math.sin(a)*4.2,PLAT_Y+2.6,SP.z+Math.cos(a)*4.2);};
  const seq={blendIn:0,blendOut:.8,skip:false,clear:true,
-  upd(dt,t){A.seals.R.forEach(r=>r.rotation.y+=dt*r.userData.sp);A.fis.material.opacity=.55+.45*Math.random()*Math.min(1,.4+Math.abs(Math.sin(t*1.3)));diag.forEach((m,i)=>{m.rotation.x+=dt*(.4+i*.1);m.rotation.y+=dt*.6;});},
+  upd(dt,t){A.seals.R.forEach(r=>r.rotation.y+=dt*r.userData.sp);if(window.U26)try{U26.iupd(dt,t,SP);}catch(e){console.warn('u26 iupd',e);}A.fis.material.opacity=.55+.45*Math.random()*Math.min(1,.4+Math.abs(Math.sin(t*1.3)));diag.forEach((m,i)=>{m.rotation.x+=dt*(.4+i*.1);m.rotation.y+=dt*.6;});},
   shots:[
   // CENA 1 — a centelha toca o mármore (0:00–0:12)
   {d:12,fov:44,on(){if(fromPro){gflashOut(skipped?.25:.5);fadeTo(0,.01);}else fadeTo(0,skipped?.25:1.4);U17.kneel=1;
@@ -390,10 +390,10 @@ U_TICKS.push(dt=>{const on=U17.pro||U17.ini,need=U17.pro?1.5:1;if(!on||skipping)
 // ---------- pose de joelhos, jogador oculto e Arauto guiado (aplicados logo antes do render) ----------
 {const rv=renderViews;renderViews=function(){const k=U17.kneel;let on=false;
  if(U17.hidePlayer&&(U17.pro||U17.ini))player.visible=false;
- if(k>0&&player.visible){on=true;player.position.y-=.62*k;player.rotation.x+=.2*k;head.rotation.x+=.5*k;}
+ let un=null;if(k>0&&player.visible){if(window.U26)un=U26.sit(k);else{on=true;player.position.y-=.62*k;player.rotation.x+=.2*k;head.rotation.x+=.5*k;}}
  if(U17.her&&HER.g){HER.g.visible=true;HER.g.position.copy(U17.her);}
  const r=rv.apply(this,arguments);
- if(on){player.position.y+=.62*k;player.rotation.x-=.2*k;head.rotation.x-=.5*k;}
+ if(on){player.position.y+=.62*k;player.rotation.x-=.2*k;head.rotation.x-=.5*k;}if(un)un();
  return r;};}
 
 // ---------- entrada: o título passa pelo prólogo; recomeços de ciclo vão direto à cutscene inicial ----------

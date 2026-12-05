@@ -30,14 +30,17 @@ const LAKES=[];
   let x=x0,z=z0;for(let k=0;k<40;k++){const h=groundH(x,z),gx=groundH(x+2,z)-groundH(x-2,z),gz=groundH(x,z+2)-groundH(x,z-2),g=Math.hypot(gx,gz);if(g<.02)break;x-=gx/g*3;z-=gz/g*3;}
   if(tried.some(t=>Math.hypot(t[0]-x,t[1]-z)<20))continue;tried.push([x,z]);
   const h0=groundH(x,z);if(h0<-2||!farFromCore(x,z,60)||!xwClear(x,z,30))continue;
-  for(const R of [42,34,27,21]){
+  for(const R of [42,34,27,21,16]){
    if(nearTree(x,z,R+5)||nearCrys(x,z,R+3))continue;
    let rim=1e9;for(let k=0;k<32;k++){const a=k/32*6.283;rim=Math.min(rim,groundH(x+Math.cos(a)*R,z+Math.sin(a)*R));}
    const L=Math.min(h0+2.6,Math.max(h0+1.2,rim-.3));
    if(rim<L-2.2)continue;            // borda baixa demais: o líquido escorreria (a berma cobre até 2,2 m)
    LAKES.push({x,z,R,L,h0,rim,score:R*R});break;}}
  LAKES.sort((a,b)=>b.score-a.score);
- const pick=[];for(const L of LAKES){if(pick.length>=7)break;if(pick.some(o=>Math.hypot(o.x-L.x,o.z-L.z)<o.R+L.R+40))continue;pick.push(L);}
+ // distribuição equilibrada: o mapa é dividido em 8 fatias e cada uma recebe o seu melhor lago antes de qualquer fatia ganhar um segundo
+ const SEC=8,sec=L=>Math.floor(((Math.atan2(L.z,L.x)+Math.PI)/6.2832)*SEC)%SEC,cnt=new Array(SEC).fill(0),pick=[],ok=L=>!pick.some(o=>Math.hypot(o.x-L.x,o.z-L.z)<o.R+L.R+40);
+ for(let round=0;round<2;round++)for(const s of [0,4,2,6,1,5,3,7]){if(cnt[s]>round||pick.length>=10)continue;const L=LAKES.find(L=>sec(L)===s&&!pick.includes(L)&&ok(L));if(L){pick.push(L);cnt[s]++;}}
+ window.W22SEC=cnt.slice();
  LAKES.length=0;LAKES.push(...pick);}
 
 // escava a bacia e ergue uma berma onde a borda for mais baixa que o nível
@@ -121,18 +124,28 @@ for(const K of LAKES){
 // =====================================================================
 const MTN=[];
 {const N=6,a0=R22()*6.283;
- for(let k=0;k<N*6&&MTN.length<N;k++){const a=a0+k*(6.283/N)+rr(-.25,.25),r=rr(300,500),x=Math.cos(a)*r,z=Math.sin(a)*r,R=rr(55,82);
+ for(let k=0;k<N*6&&MTN.length<N;k++){const a=a0+k*(6.283/N)+rr(-.25,.25),r=rr(300,500),x=Math.cos(a)*r,z=Math.sin(a)*r,R=rr(68,96);
   if(!farFromCore(x,z,R+50)||!xwClear(x,z,R*.6))continue;
   if(MTN.some(m=>Math.hypot(m.x-x,m.z-z)<m.R+R+60)||LAKES.some(K=>Math.hypot(K.x-x,K.z-z)<K.R+R+25))continue;
   if(ISLANDS.some(I=>Math.hypot(I.x-x,I.z-z)<I.r+R*.6&&I.y-I.depth<groundH(x,z)+150))continue;
-  MTN.push({x,z,R,H:rr(85,135),base:groundH(x,z)-5,tp:rr(.17,.23),seed:R22()*100});}}
-function mtnRaw(M,x,z){const dx=x-M.x,dz=z-M.z,d0=Math.hypot(dx,dz)/M.R;if(d0>1.2)return -1e9;const a=Math.atan2(dz,dx);
- const j=1+.3*noise2(Math.cos(a)*1.7+M.seed,Math.sin(a)*1.7+d0*2.2)+.1*noise2(x*.045,z*.045)+.06*Math.abs(noise2(Math.cos(a)*6+M.seed,Math.sin(a)*6));const d=d0/j;
- let h;if(d<M.tp)h=M.H*(1-.05*(d/M.tp)*(d/M.tp))+noise2(x*.12,z*.12)*.6;
- else{const t=(d-M.tp)/(1-M.tp);h=M.H*.95*Math.pow(Math.max(0,1-t),1.35);
-  h-=Math.abs(noise2(x*.07+M.seed,z*.07))*16*Math.min(1,t*3)*(1-t)+Math.abs(noise2(x*.16,z*.16+M.seed))*5*(1-t);         // faces quebradas
-  h+=Math.floor(h/11)*0+Math.sin(h*.55)*1.2*(1-t);                            // degraus vítreos
-  if(d>1)h=-(d-1)*60;}
+  {const sa=R22()*6.283;MTN.push({x,z,R,H:R*rr(.72,.98),base:groundH(x,z)-5,tp:rr(.17,.23),seed:R22()*100,ox:Math.cos(sa)*R*.38,oz:Math.sin(sa)*R*.38,sh:rr(.35,.55)});}}}
+function mtnRaw(M,x,z){const dx=x-M.x,dz=z-M.z;if(Math.hypot(dx,dz)>M.R*1.2+.01)return -1e9;
+ // contorno torto (domínio distorcido) → nada de cone perfeito
+ const wx=dx+noise2(x*.011+M.seed,z*.011)*M.R*.22,wz=dz+noise2(x*.011,z*.011+M.seed+9)*M.R*.22,a=Math.atan2(wz,wx);
+ const j=1+.2*noise2(Math.cos(a)*1.4+M.seed,Math.sin(a)*1.4)+.07*noise2(x*.03,z*.03),d=Math.hypot(wx,wz)/M.R/j;
+ if(d>=1)return M.base-(d-1)*30;
+ // perfil: ombro arredondado no cume (onde ficam as árvores) e encosta côncava, como erosão
+ let p;if(d<M.tp){const u=d/M.tp;p=1-.1*u*u;}else{const u=(d-M.tp)/(1-M.tp);p=.9*Math.pow(1-u,2.1)*(1+1.1*u);}
+ // ombro secundário deslocado do centro: o maciço deixa de ser simétrico
+ {const sx=dx-M.ox,sz=dz-M.oz,q=(sx*sx+sz*sz)/(M.R*M.R*.16);p=Math.max(p,M.sh*Math.exp(-q)*(1-smooth(.75,1,d)));}
+ const sl=smooth(M.tp*.7,M.tp*1.25,d)*(1-smooth(.82,1,d));
+ // cristas e ravinas descendo a encosta (ruído "ridged" ao longo do ângulo)
+ const rd=1-Math.abs(noise2(Math.cos(a)*4.2+M.seed*.7,Math.sin(a)*4.2+d*1.3)),rd2=1-Math.abs(noise2(Math.cos(a)*9+M.seed,Math.sin(a)*9+d*2.6));
+ let h=M.H*p+(Math.pow(rd,2.5)*16+Math.pow(rd2,3)*6-9)*sl*(.35+p);
+ // rochas soltas, saliências e um pico secundário torto no cume
+ h+=noise2(x*.05+M.seed,z*.05)*5*sl+noise2(x*.13,z*.13)*1.8+Math.abs(noise2(x*.31,z*.31))*.7;
+ h+=Math.max(0,noise2(x*.035+M.seed,z*.035-M.seed))*M.H*.16*(1-smooth(0,M.tp*1.6,d));
+ if(d>.9)h=Math.min(h,M.H*p*1.2+2);
  return M.base+h;}
 const mtnH=(x,z)=>{let h=-1e9;for(const M of MTN){const v=mtnRaw(M,x,z);if(v>h)h=v;}return h;};
 const obsMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.16,metalness:.65,flatShading:true,emissive:0xffffff,emissiveIntensity:1});
@@ -143,17 +156,24 @@ obsMat.onBeforeCompile=sh=>{sh.uniforms.uT=T22;
   {float v=abs(on(vW22.xz*.05+vW22.y*.03)-.5)+abs(on(vW22.xz*.11-vW22.y*.06+7.)-.5)*.5;float vein=1.-smoothstep(.0,.035,v);
    float pul=.65+.35*sin(uT*1.2+vW22.y*.08);
    vec3 vd=normalize(vViewPosition);float fr=pow(1.-abs(dot(normal,vd)),3.);
-   totalEmissiveRadiance=vec3(.85,.18,1.35)*vein*pul*.9+vec3(.22,.08,.4)*fr;}`);};
+   totalEmissiveRadiance=vec3(.75,.16,1.2)*vein*pul*.32+vec3(.14,.05,.26)*fr;}`);};
 obsMat.customProgramCacheKey=()=>'obs22';
 const trunk22=trunkMat.clone();trunk22.color.set(0x2e2240);
 const TR22=[],GR22=[],CR22=[];
 for(const M of MTN){
- const NR=44,NS=110,pos=[],col=[],idx=[];
- for(let i=0;i<=NR;i++)for(let j=0;j<NS;j++){const r=Math.pow(i/NR,1.15)*M.R*1.2,a=j/NS*6.283,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r,y=mtnRaw(M,x,z);
+ const NR=64,NS=160,pos=[],col=[],idx=[];
+ for(let i=0;i<=NR;i++)for(let j=0;j<NS;j++){const r=Math.pow(i/NR,1.15)*M.R*1.199,a=j/NS*6.283,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r,y=Math.max(M.base-40,mtnRaw(M,x,z));
   pos.push(x-M.x,y,z-M.z);const top=r<M.R*M.tp*.95,n=noise2(x*.08,z*.08)*.5+.5;
   if(top)col.push(.05+.03*n,.02,.1+.05*n);else{const k=.018+.03*n;col.push(k*.8,k*.6,k*1.25);}}
  for(let i=0;i<NR;i++)for(let j=0;j<NS;j++){const a=i*NS+j,b=i*NS+(j+1)%NS,c=(i+1)*NS+j,d=(i+1)*NS+(j+1)%NS;idx.push(a,b,c,b,d,c);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+ {const nr=g.attributes.normal,cc=g.attributes.color,ps=g.attributes.position;for(let i=0;i<nr.count;i++){const ny=nr.getY(i),y=ps.getY(i)-M.base,hk=clamp(y/M.H,0,1),n=noise2(ps.getX(i)*.09+M.x,ps.getZ(i)*.09)*.5+.5;
+  const flat=smooth(.62,.9,ny),steep=1-smooth(.35,.7,ny);
+  let r=.022+.02*n,gg=.017+.012*n,b=.035+.025*n;                          // rocha escura
+  r=lerp(r,.05+.03*n,flat*.8);gg=lerp(gg,.045+.025*n,flat*.8);b=lerp(b,.07+.03*n,flat*.8);     // cascalho e poeira nas partes planas
+  if(hk>.82){const m=flat*smooth(.82,.95,hk);r=lerp(r,.03,m);gg=lerp(gg,.06+.03*n,m);b=lerp(b,.07,m);}  // musgo escuro no cume
+  r*=1-.45*steep;gg*=1-.45*steep;b=b*(1-.3*steep)+.02*steep;                 // faces íngremes: obsidiana brilhante
+  cc.setXYZ(i,r,gg,b);}cc.needsUpdate=true;}
  const m=new THREE.Mesh(g,obsMat);m.position.set(M.x,0,M.z);m.castShadow=m.receiveShadow=true;ROOT.add(m);
  // árvores no platô
  const top=M.R*M.tp*.8;for(let k=0,n=5+(R22()*5|0);k<n;k++){const a=R22()*6.283,r=Math.sqrt(R22())*top,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r;
