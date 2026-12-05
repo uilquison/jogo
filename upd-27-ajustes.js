@@ -5,10 +5,13 @@
 //    e o próximo agora corre bem mais devagar (1,4× na fase 1, 1,7× no Zero Absoluto) e sempre há uma
 //    pequena pausa para respirar. Antes o intervalo também corria a 2,5× e, na fase 2, o próximo padrão
 //    começava antes do anterior terminar → spam.
+//  · NULL AVATAR (rodada 2, ainda spamava): o intervalo agora corre em tempo real (1,0× / 1,15×) com respiro
+//    de 0,8 s / 0,5 s. Em upd-17: os padrões-base não rodam mais por baixo dos especiais na Fase 2, e o próximo
+//    especial só começa depois que o atual termina. Para deixar mais lento: diminua cd1/cd2 ou aumente gap1/gap2.
 //  · DIÁLOGO COM O ARAUTO: a câmera mirava nos pés (usava a altura do modelo antigo); agora mira no capuz.
 // =====================================================================
 {
-const NPACE={cd1:1.4,cd2:1.7,gap1:.3,gap2:.15};window.NPACE=NPACE;
+const NPACE={cd1:1.0,cd2:1.15,gap1:.8,gap2:.5};window.NPACE=NPACE;
 {const ub=updateBoss;updateBoss=function(B,dt){const N=window.NP;
  if(!B||B.id!=='null'||!N||!B.active||B.dying||!(typeof FURIA!=='undefined'&&FURIA.ids.null))return ub(B,dt);
  const p2=B.phase>1,f=(B.slowT>0?.65:1)*(B.stunT>0?0:1)*B.speedMul*FURIA.ritmo,want=dt*(p2?NPACE.cd2:NPACE.cd1);

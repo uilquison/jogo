@@ -298,8 +298,8 @@ function npPick(B){const p2=B.phase>1,lo=B.hp<B.maxHp*.3,L=[];let W=0;
  for(const k in SPC){const s=SPC[k];if(s[4]===2&&!p2||s[4]===3&&(!lo||NP.rkT>0)||s[3]&&NP.excl||k===NP.last||(k==='sing'||k==='inject')&&NP.center>0||k==='echo'&&NP.echo>0)continue;const w=s[0]*(s[2]&&NP.homK<1?2:1);L.push([k,w]);W+=w;}
  if(!L.length)return;let r=Math.random()*W,k=L[0][0];for(const q of L){r-=q[1];if(r<=0){k=q[0];break;}}
  NP.last=k;const dur=SPC[k][1](B)||2;NP.busy=dur;
- // Fase 2: o próximo padrão começa 0,2 s antes do atual terminar
- NP.cd=Math.max(.35,(dur+(p2?-.2:.7))*(SPC[k][2]?NP.homK:1));}
+ // folga depois de cada padrão: 0,7 s (Fase 1) / 0,4 s (Fase 2). Antes a Fase 2 começava o próximo 0,2 s ANTES do atual terminar → spam
+ NP.cd=Math.max(.35,(dur+(p2?.4:.7))*(SPC[k][2]?NP.homK:1));}
 function npSwap(B){const c=NU.clones[Math.random()*2|0];if(!c||!c.g.visible)return;const old=B.pos.clone(),q=c.g.position;B.pos.set(q.x,Math.max(PLAT_Y+3,q.y+1),q.z);c.a=Math.atan2(old.x-B.pos.x*.3,old.z-B.pos.z*.3);c.tk=0;
  NP.blind=.15;$('npBlind').style.opacity=1;sfx('glitch');burst(old.clone().setY(old.y+2),VIO,30,10,.4,.7);}
 function npClear(reset){NP.gen++;if(NP.tk){npTkEnd(false);}if(reset)NP.tkDone=false;if(NP.hij)npHijEnd(false);NP.inj=null;$('hud').classList.remove('npBW');if(NP.rk)NP.rk.fin();
@@ -317,7 +317,7 @@ MAKERS[6]=(mk=>function(){const B=mk();NP.B=B;const ai4=B.ai,arr=B.arrival,rs=B.
   if(p2){NP.swapT-=dt;if(NP.swapT<=0){NP.swapT=5;npSwap(B);}}
   if(!NP.tkDone&&B.hp<B.maxHp*.15&&B.hp>B.maxHp*.011&&!NP.excl){npTaskkill(B);NP.cd=6.4;}
   NP.rkT-=dt;NP.cd-=dt;if(NP.cd<=0&&!NP.tk)npPick(B);
-  if(p2||NP.busy<=0)ai4(dt);};   // os padrões-base continuam por baixo (sempre, na Fase 2)
+  if(NP.busy<=0)ai4(dt);};   // os padrões-base só rodam no intervalo entre dois especiais (antes, na Fase 2, rodavam sempre por baixo → spam)
  return B;})(MAKERS[6]);
 
 U_TICKS.push(function npTick(dt){if(alT>0){alT-=dt;if(alT<=0)$('npAl').hidden=true;}if(NP.blind>0){NP.blind-=dt;if(NP.blind<=0)$('npBlind').style.opacity=0;}
