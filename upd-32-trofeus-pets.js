@@ -17,18 +17,19 @@ const TP=[
  {id:'xm99',tr:'Núcleo Prismático',bn:'+1,5% chance de crítico',k:'crit',v:.015,it:'Célula Exo-Prismática',pet:'Mini-Unidade Exo-99',hex:'#67e8f9'},
  {id:'devorador',tr:'Presa Dimensional Cristalina',bn:'+1,5% velocidade de movimento',k:'move',v:.015,it:'Fenda Engarrafada',pet:'Mini-Devorador',hex:'#e879f9'},
  {id:'null',tr:'Olho Único Violeta',bn:'+2% alcance de coleta',k:'pick',v:.02,it:'Estilhaço de Estática Nula',pet:'Espectro Nulo em Miniatura',hex:'#8b5cf6'},
- {id:'xeroc',tr:'Máscara Solar Dourada',bn:'+1% dano geral',k:'dmg',v:.01,it:'Máscara Solar em Miniatura',pet:'Querubim — Máscara de Xeroc',hex:'#fde047'}];
-const TPS={tro:i=>LS.get('trofeu_'+i)==='1',pet:i=>LS.get('pet_'+i)==='1',att:(()=>{try{return JSON.parse(LS.get('trofeu_sint')||'[]').filter(i=>i>=0&&i<8);}catch(e){return [];}})(),act:(()=>{const v=parseInt(LS.get('pet_ativo'));return v>=0&&v<8?v:-1;})()};
-if(new URLSearchParams(location.search).has('trofeus'))for(let i=0;i<8;i++){LS.set('trofeu_'+i,'1');LS.set('pet_'+i,'1');}
+ {id:'xeroc',tr:'Máscara Solar Dourada',bn:'+1% dano geral',k:'dmg',v:.01,it:'Máscara Solar em Miniatura',pet:'Querubim — Máscara de Xeroc',hex:'#fde047'},
+ {id:'omega',tr:'Horizonte Encarnado',bn:'Troféu de exibição · superchefe secreto',k:'',v:0,it:'Selo Ômega: Horizonte Encarnado',pet:'Mini-Singularidade Ômega',hex:'#c084fc',secret:1}];
+const TPS={tro:i=>LS.get('trofeu_'+i)==='1',pet:i=>LS.get('pet_'+i)==='1',att:(()=>{try{return JSON.parse(LS.get('trofeu_sint')||'[]').filter(i=>i>=0&&i<9);}catch(e){return [];}})(),act:(()=>{const v=parseInt(LS.get('pet_ativo'));return v>=0&&v<9?v:-1;})()};
+if(new URLSearchParams(location.search).has('trofeus'))for(let i=0;i<9;i++){LS.set('trofeu_'+i,'1');LS.set('pet_'+i,'1');}
 const tpSave=()=>{LS.set('trofeu_sint',JSON.stringify(TPS.att));LS.set('pet_ativo',String(TPS.act));};
 const tpB=k=>{let s=0;for(const i of TPS.att)if(TPS.tro(i)&&TP[i].k===k)s+=TP[i].v;return s;};
 
 // ---------- bônus dos troféus: última camada do cálculo de status ----------
-{const sc=statsCalc;statsCalc=function(){sc.apply(this,arguments);const S=STATS;S.hp=Math.round(S.hp*(1+tpB('hp')));S.dashCd*=1-tpB('dash');S.run*=1+tpB('move');S.crit+=tpB('crit');S.dmg*=1+tpB('dmg');};}
+{const sc=statsCalc;statsCalc=function(){sc.apply(this,arguments);const S=STATS;S.hp=Math.round(S.hp*(1+tpB('hp')));S.dashCd*=1-tpB('dash');S.run*=1+tpB('move');S.crit+=tpB('crit');S.dmg*=1+tpB('dmg');if(TPS.act===8&&TPS.pet(8))S.dashCd*=.9;};}
 {const at=attack;attack=function(){const r=at.apply(this,arguments);const a=tpB('aspd');if(a&&P.atkCd>0)P.atkCd/=1+a;return r;};}
 {const dt0=dropsTick;dropsTick=function(dt){const k=tpB('pick');if(k&&!P.dead&&!CN.on){const c=pChest(new V3()),R=9*(1+k);for(const d of DROPS.list)if(!d.mag&&d.age>.35&&d.p.distanceTo(c)<R)d.mag=true;}return dt0.apply(this,arguments);};}
 let tpFly=0,tpFlyMax=FLY_MAX;
-U_TICKS.push(function tpEnergy(){tpFlyMax=Math.max(tpFlyMax,P.fly);const k=tpB('energy');if(k&&P.fly>tpFly)P.fly=Math.min(tpFlyMax,P.fly+(P.fly-tpFly)*k);tpFly=P.fly;});
+U_TICKS.push(function tpEnergy(){tpFlyMax=Math.max(tpFlyMax,P.fly);const k=tpB('energy')+(TPS.act===8&&TPS.pet(8)?.15:0);if(k&&P.fly>tpFly)P.fly=Math.min(tpFlyMax,P.fly+(P.fly-tpFly)*k);tpFly=P.fly;});
 
 // =====================================================================
 //  HUD: Eternidade (chamas roxas) e Glaive do Firmamento (brilho divino dourado)
@@ -132,17 +133,19 @@ function tpRelic(i){const g=new THREE.Group(),gold=tpM(0xd4a72c,0x4a3000,{metaln
   case 4:{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.42,0),tpM(0xffffff,0xffffff,{emissiveIntensity:1.2}));g.add(m);g.userData.prism=m;break;}
   case 5:{const f=new THREE.Mesh(new THREE.ConeGeometry(.22,1.1,5),tpM(0xe0f2fe,0x7c3aed,{emissiveIntensity:1,transparent:true,opacity:.9}));f.rotation.z=.4;g.add(f);break;}
   case 6:{g.add(mesh(new THREE.SphereGeometry(.4,14,10),tpM(0x020106)));g.add(mesh(new THREE.SphereGeometry(.17,12,8),B(C(2,.6,3.2)),0,0,.3));for(let k=0;k<8;k++){const a=k*.785;g.add(meshR(new THREE.ConeGeometry(.06,.35,4),tpM(0x09090b),Math.cos(a)*.48,Math.sin(a)*.48,0,0,0,a-Math.PI/2));}break;}
-  case 7:{const m=new THREE.Mesh(new THREE.ConeGeometry(.5,1.1,4,1),gold);m.rotation.set(Math.PI,Math.PI/4,0);m.scale.z=.35;g.add(m);g.add(mesh(new THREE.OctahedronGeometry(.14,0),B(C(3,2.4,.6)),0,.15,.2));break;}}
+  case 7:{const m=new THREE.Mesh(new THREE.ConeGeometry(.5,1.1,4,1),gold);m.rotation.set(Math.PI,Math.PI/4,0);m.scale.z=.35;g.add(m);g.add(mesh(new THREE.OctahedronGeometry(.14,0),B(C(3,2.4,.6)),0,.15,.2));break;}
+  case 8:{g.add(mesh(new THREE.SphereGeometry(.3,16,12),new THREE.MeshBasicMaterial({color:0x000000})));const d=meshR(new THREE.TorusGeometry(.5,.07,6,32),B(C(3,2.2,.6)),0,0,0,1.25,0,0);g.add(d);g.userData.disk=d;
+   for(let k=0;k<6;k++)g.add(meshR(new THREE.TorusGeometry(.42,.025,4,12,2.2),tpM(0x2a1640,0x6d28d9,{emissiveIntensity:1.2}),0,-.25+k*.1,0,0,k*.5,0));break;}}
  return g;}
 (function(){const g=new THREE.Group();TPW.g=g;scene.add(g);g.position.copy(TP_CFG.wall);g.rotation.y=Math.atan2(-g.position.x,-g.position.z);
  const stone=tpM(0x1e1b2e,0x0c0a18,{roughness:.85}),gold=tpM(0xc08a2a,0x3a2400,{metalness:.9,roughness:.35}),rune=new THREE.MeshBasicMaterial({color:C(1.6,1.1,.3)});
  g.add(mesh(new THREE.BoxGeometry(12.4,6.4,.7),stone,0,3.4,0));g.add(mesh(new THREE.BoxGeometry(12.8,.4,1),gold,0,6.7,0),mesh(new THREE.BoxGeometry(12.8,.4,1),gold,0,.2,0));
  for(let k=0;k<14;k++)g.add(mesh(new THREE.BoxGeometry(.08,.3,.02),rune,-6+k*.92,6.25,.37));
- for(let i=0;i<8;i++){const col=i%4,row=i<4?1:0,p=new THREE.Group();p.position.set(-4.5+col*3,1.85+row*3,.38);g.add(p);
+ for(let i=0;i<9;i++){const col=i%4,row=i<4?1:0,p=new THREE.Group();if(i<8)p.position.set(-4.5+col*3,1.85+row*3,.38);else p.position.set(0,8.4,.38);g.add(p);
   const plate=mesh(new THREE.BoxGeometry(2.5,2.5,.12),tpM(0x2a2540,0x110d22)),frame=new THREE.Mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(2.6,2.6,.16)),new THREE.LineBasicMaterial({color:0x6b5b2a}));p.add(plate,frame);
   const relic=tpRelic(i);relic.position.z=.35;p.add(relic);const q=mesh(new THREE.BoxGeometry(.35,.55,.04),new THREE.MeshBasicMaterial({color:0x3f3a55}),0,0,.1);p.add(q);
   TPW.plates.push({p,relic,frame,lock:q});}
- const lb=new THREE.Sprite(new THREE.SpriteMaterial({map:uTextTex('TROFÉUS','#fde047'),transparent:true,depthWrite:false}));lb.scale.set(3,.75,1);lb.position.y=7.6;g.add(lb);
+ const lb=new THREE.Sprite(new THREE.SpriteMaterial({map:uTextTex('TROFÉUS','#fde047'),transparent:true,depthWrite:false}));lb.scale.set(3,.75,1);lb.position.y=10.2;g.add(lb);
  // pedestal de invocação
  const pd=new THREE.Group();TPW.ped=pd;scene.add(pd);pd.position.copy(TP_CFG.ped);
  const cr=tpM(0x67e8f9,0x0891b2,{emissiveIntensity:.9,transparent:true,opacity:.85,roughness:.1});pd.add(mesh(new THREE.CylinderGeometry(1.1,1.4,.5,8),stone,0,.25,0),mesh(new THREE.CylinderGeometry(.5,.8,1.3,8),stone,0,1.15,0),mesh(new THREE.CylinderGeometry(.95,.6,.2,8),gold,0,1.9,0));
@@ -163,11 +166,11 @@ U_TICKS.push(function tpWall(dt){const show=!isBossFightActive()&&!voidMode&&!ME
 const TPU={open:false,kind:''};
 document.body.insertAdjacentHTML('beforeend','<div id="tpPanel" hidden><div class="shBox"><div class="shHead"><div class="shWho"><b id="tpTitle"></b><span id="tpSub"></span></div></div><div id="tpList"></div><div class="shFoot"><span id="tpFoot"></span><span><kbd>E</kbd> / <kbd>Esc</kbd> fechar</span></div></div></div>');
 uDoc('#tpPanel{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,2,14,.55);pointer-events:auto;user-select:none}#tpPanel[hidden]{display:none}#tpList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#tpPanel .shItem{grid-template-columns:38px 1fr auto}#tpPanel .tpIc{width:36px;height:36px;border:2px solid var(--ic);display:grid;place-items:center;font:900 16px/1 system-ui;color:var(--ic);background:radial-gradient(circle,rgba(255,255,255,.08),transparent)}#tpPanel .lk .tpIc{filter:grayscale(1) brightness(.4)}#tpPanel .on{outline:2px solid #fde047;box-shadow:0 0 16px -4px #fde047}#tpPanel .ap .tpIc{animation:tpBob 1.2s ease-in-out infinite}@keyframes tpBob{50%{transform:translateY(-3px) rotate(6deg)}}#tpPanel .dis{grid-column:1/-1;justify-self:center}');
-const TPI=['⌚','⬢','▼','◆','✦','⟆','◉','☼'];
+const TPI=['⌚','⬢','▼','◆','✦','⟆','◉','☼','●'];
 function tpRender(){if(!TPU.open)return;if(TPU.kind==='rem')return remRender();const W=TPU.kind==='wall';$('tpTitle').textContent=W?'PAREDE RÚNICA DE TROFÉUS':'PEDESTAL DE INVOCAÇÃO';$('tpSub').textContent=W?'Sintonize até '+TP_CFG.maxAttuned+' troféus · bônus aplicados no fim do cálculo de status':'Equipe um pet desbloqueado para acompanhar você';
  $('tpFoot').textContent=W?'Sintonizados: '+TPS.att.filter(i=>TPS.tro(i)).length+'/'+TP_CFG.maxAttuned:'Pet ativo: '+(TPS.act>=0?TP[TPS.act].pet:'nenhum');
  let h=TP.map((T,i)=>{const own=W?TPS.tro(i):TPS.pet(i),on=W?TPS.att.includes(i)&&own:TPS.act===i;
-  const name=own?(W?T.tr:T.pet):'???',sub=own?(W?T.bn:T.it):'Vença '+(i<7?GNAMES[i]:'Xeroc')+(W?' (10%, garantido na 1ª vitória)':' (25% por vitória)');
+  const name=own?(W?T.tr:T.pet):'???',sub=own?(W?T.bn:T.it):(i===8?'Derrote a SINGULARIDADE_ÔMEGA (Protocolo do Horizonte Zero)':'Vença '+(i<7?GNAMES[i]:'Xeroc')+(W?' (10%, garantido na 1ª vitória)':' (25% por vitória)'));
   return `<div class="shItem ${own?'':'lk'} ${on?'on':''} ${own&&!W?'ap':''}" style="--ic:${T.hex}"><div class="tpIc">${own?TPI[i]:'?'}</div><div class="shTx"><b>${name}</b><small>${sub}</small></div><button data-tp="${i}" ${own?'':'disabled'}>${W?(on?'SINTONIZADO':'INATIVO'):(on?'ATIVO':'EQUIPAR')}</button></div>`;}).join('');
  if(!W)h+=`<button class="dis" data-tp="-1" ${TPS.act<0?'disabled':''}>DISPENSAR PET</button>`;$('tpList').innerHTML=h;}
 function tpOpen(kind){TPU.open=true;TPU.kind=kind;memClose();mouseL=mouseR=false;for(const k in keys)keys[k]=false;$('tpPanel').hidden=false;tpRender();sfx('chime');if(locked)document.exitPointerLock();}
@@ -198,6 +201,7 @@ function tpDrop(i,k,p){p.y=getGround(p.x,p.z,p.y+2)+1.3;const tro=k==='tro',col=
 // =====================================================================
 //  PET ATIVO
 // =====================================================================
+const PETX={ok:false,ap:null,dv:null};if(window.MeshoptDecoder)MeshoptDecoder.ready.then(()=>{PETX.ok=true;if(PET.i===2||PET.i===5)PET.i=-99;}).catch(()=>{});
 const PET={g:null,i:-1,mats:[],pos:new V3(),vel:new V3(),idleT:0,t:0,parts:{},seg:[],trail:0,dashW:0,atkW:0};
 function petMat(c,e,ei,o){const m=new THREE.MeshStandardMaterial(Object.assign({color:c,emissive:e||0,emissiveIntensity:ei||1,metalness:.5,roughness:.4,flatShading:true,transparent:true},o||{}));if(o&&o.opacity)m.userData.o=o.opacity;PET.mats.push(m);return m;}
 function petBasic(c){const m=new THREE.MeshBasicMaterial({color:c,transparent:true});PET.mats.push(m);return m;}
@@ -217,6 +221,19 @@ function petBuild(i){const g=new THREE.Group(),Q=PET.parts={};PET.mats=[];PET.se
   Q.orbs=[0,1,2].map(k=>{const o=mesh(new THREE.SphereGeometry(.045,8,6),petBasic(C(2.6,.6,3)));g.add(o);return o;});g.scale.setScalar(1);return g;}
  if(i===4&&window.PET_XM_MODEL){const m=petGlb(PET_XM_MODEL,.85,-.5,0x0b2530,{armL:[-.2,.7,0],armR:[.2,.7,0]});g.add(m.root);Q.S=m.S;Q.glb=1;
   Q.core=mesh(new THREE.OctahedronGeometry(.05,0),petMat(0xffffff,0xffffff,1.5),0,.05,.14);g.add(Q.core);g.scale.setScalar(1);return g;}
+ if(i===0&&window.PET_AETHELGARD_MODEL){const m=petGlb(PET_AETHELGARD_MODEL,.85,-.45,0x4a3000);g.add(m.root);Q.S=m.S;Q.glb=1;return g;}
+ if(i===3&&window.PET_AETHELIS_MODEL){const m=petGlb(PET_AETHELIS_MODEL,.85,-.45,0x0d4a44);g.add(m.root);Q.S=m.S;Q.glb=1;return g;}
+ // Apeiron e Devorador: miniaturas dos próprios modelos dos chefes (malhas meshopt)
+ if(i===2&&PETX.ok&&window.APEIRON_MODEL){const M=APEIRON_MODEL;if(!PETX.ap){PETX.ap=mpDecode(M,M.parts[0],1/(2*M.hs[1]));}const mt=mpMaterial(M,{emissiveIntensity:1.8,side:THREE.DoubleSide,transparent:true});PET.mats.push(mt);
+  const ob=new THREE.Group();ob.add(new THREE.Mesh(PETX.ap,mt));ob.scale.setScalar(.62);g.add(ob);Q.rocks=[0,1,2,3,4].map(k=>{const r=mesh(new THREE.DodecahedronGeometry(.045+k*.007,0),petMat(0x4b4a5a,0x6d28d9,.8));g.add(r);return r;});Q.glb=1;return g;}
+ if(i===5&&PETX.ok&&window.DEVORADOR_MODEL){const M=DEVORADOR_MODEL,pt=n=>M.parts.find(p=>p.name===n),mt=mpMaterial(M,{emissiveIntensity:1.2,color:C(1.9,1.9,1.9),side:THREE.DoubleSide,transparent:true});PET.mats.push(mt);
+  if(!PETX.dv){const norm=(geos,L)=>{const b=new THREE.Box3();geos.forEach(q=>{q.computeBoundingBox();b.union(q.boundingBox);});const c=b.getCenter(new V3()),s=b.getSize(new V3()),k=L/Math.max(s.x,s.y,s.z);geos.forEach(q=>{q.translate(-c.x,-c.y,-c.z);q.scale(k,k,k);});return geos;};
+   PETX.dv={hd:norm([mpDecode(M,pt('head'),1),mpDecode(M,pt('jaw'),1)],.5),seg:['b0','b2','b4','t3'].map((n,k)=>norm([mpDecode(M,pt(n),1)],.34-k*.04)[0])};}
+  const h=new THREE.Group();h.add(new THREE.Mesh(PETX.dv.hd[0],mt));Q.jaw=new THREE.Mesh(PETX.dv.hd[1],mt);h.add(Q.jaw);g.add(h);PET.seg.push(h);
+  PETX.dv.seg.forEach(q=>{const s=new THREE.Group();s.add(new THREE.Mesh(q,mt));g.add(s);PET.seg.push(s);});Q.chain=true;Q.dv=1;return g;}
+ if(i===8){const bh=mesh(new THREE.SphereGeometry(.16,16,12),petBasic(0x000000));g.add(bh);Q.disk=new THREE.Group();g.add(Q.disk);Q.disk.rotation.x=1.2;
+  Q.disk.add(new THREE.Mesh(new THREE.TorusGeometry(.3,.05,6,40),petBasic(C(3,2.1,.6))),new THREE.Mesh(new THREE.TorusGeometry(.4,.025,6,40),petBasic(C(2,.5,3))));const gl=glowSprite(C(1.6,.6,2.4),1.6);g.add(gl);Q.gl=gl;
+  Q.halo=new THREE.Mesh(discGeo,addMat(C(1.2,.5,2),.25));Q.halo.rotation.x=-Math.PI/2;Q.halo.scale.setScalar(3);scene.add(Q.halo);return g;}
  if(i===6&&window.PET_NULL_MODEL){const m=petGlb(PET_NULL_MODEL,.95,-.5,0x1e0538);g.add(m.root);Q.S=m.S;Q.glb=1;m.root.children.forEach(c=>c.children[0].material.userData.o=.92);
   Q.eye=mesh(new THREE.SphereGeometry(.035,10,8),petBasic(C(2,.6,3.2)),0,.29,.1);g.add(Q.eye);return g;}
  if(i===7&&window.PET_XEROC_MODEL){const m=petGlb(PET_XEROC_MODEL,.9,-.45,0x4a3000);g.add(m.root);Q.S=m.S;Q.glb=1;
@@ -240,7 +257,7 @@ function petBuild(i){const g=new THREE.Group(),Q=PET.parts={};PET.mats=[];PET.se
    const cl=new THREE.Mesh(new THREE.ConeGeometry(.22,.4,8,1,true),wh);cl.position.y=-.15;g.add(cl);Q.halo=new THREE.Mesh(discGeo,addMat(C(1.6,1.3,.5),.25));Q.halo.rotation.x=-Math.PI/2;Q.halo.scale.setScalar(2.2);scene.add(Q.halo);break;}}
  g.scale.setScalar(1.25);return g;}
 function petSpawn(i){if(PET.g){if(PET.parts.halo)uKill(PET.parts.halo);uKill(PET.g);PET.g=null;}PET.i=i;if(i<0||!TPS.pet(i))return;PET.g=petBuild(i);PET.g.scale.multiplyScalar(TP_CFG.petScale);scene.add(PET.g);PET.pos.copy(P.pos).add(v3(0,2,0));PET.g.position.copy(PET.pos);burst(PET.pos,C(.6,2.2,2.8),24,6,.4,.6);}
-const petCol=i=>[C(3,2.2,.6),C(2.2,.5,3),C(1.8,.5,3),C(.4,2.4,2.4),C(1,2.4,2.8),C(2.4,.5,2.6),C(.8,.2,1.4),C(3,2.6,1.2)][i];
+const petCol=i=>[C(3,2.2,.6),C(2.2,.5,3),C(1.8,.5,3),C(.4,2.4,2.4),C(1,2.4,2.8),C(2.4,.5,2.6),C(.8,.2,1.4),C(3,2.6,1.2),C(2,.6,3)][i];
 function petTick(dt){if(TPS.act!==PET.i||(PET.g===null&&TPS.act>=0&&TPS.pet(TPS.act)))petSpawn(TPS.act);const g=PET.g;if(!g)return;const i=PET.i,Q=PET.parts;PET.t+=dt;const t=PET.t;
  const show=!CN.on&&!P.dead&&!MEM.inside;g.visible=show;if(Q.halo)Q.halo.visible=show;if(!show)return;
  const combat=!!(G.boss&&G.boss.active),op=combat?TP_CFG.combatOpacity:1;PET.mats.forEach(m=>{m.opacity=op*(m.userData.o||1);});
@@ -255,12 +272,14 @@ function petTick(dt){if(TPS.act!==PET.i||(PET.g===null&&TPS.act>=0&&TPS.pet(TPS.
  const fy=PET.vel.lengthSq()>1?Math.atan2(PET.vel.x,PET.vel.z):Math.atan2(f.x,f.z);g.rotation.y+=wrapA(fy-g.rotation.y)*Math.min(1,dt*6);
  const ps=combat?.55:1;PET.trail-=dt;const em=(c,s,l,vy)=>{emit(PET.pos.x+rnd(-.15,.15),PET.pos.y+rnd(-.1,.1),PET.pos.z+rnd(-.15,.15),rnd(-.3,.3),vy||rnd(-.3,.4),rnd(-.3,.3),c,s*ps,l||.5);};
  switch(i){
-  case 0:Q.w.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*(idle?-10:12))*.5);Q.hands[0].rotation.z+=dt*(idle?3:-.5);Q.hands[1].rotation.z+=dt*(idle?12:-4);if(idle&&Math.random()<dt*6)em(C(3,2.3,.6),.25,.6);break;
+  case 0:if(Q.glb){petAnimD(Q,t,dt,dash,idle,atk);if(idle&&Math.random()<dt*6)em(C(3,2.3,.6),.25,.6);break;}Q.w.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*(idle?-10:12))*.5);Q.hands[0].rotation.z+=dt*(idle?3:-.5);Q.hands[1].rotation.z+=dt*(idle?12:-4);if(idle&&Math.random()<dt*6)em(C(3,2.3,.6),.25,.6);break;
   case 1:if(Q.glb)petAnimV(Q,t,dt,dash,idle,atk);Q.orbs.forEach((o,k)=>{const a=t*3+k*2.094;if(PET.dashW>0){const d=(.4-PET.dashW)/.4;o.position.set(Math.cos(k*2.094)*.15,.45,.3+d*4);}else o.position.set(Math.cos(a)*.32,.5+Math.sin(a*2)*.05,Math.sin(a)*.32);});Q.thr.visible=!P.onGround||dash;if(Q.thr.visible&&Math.random()<.6)emit(g.position.x,g.position.y,g.position.z,0,-2,0,C(1.6,.5,3),.3*ps,.3);break;
   case 2:Q.rocks.forEach((r,k)=>{const a=t*(idle?2.2:1.2)+k*1.256,R=idle?.55:.38;r.position.set(Math.cos(a)*R,Math.sin(a*1.3+k)*.15,Math.sin(a)*R);});g.children[0].rotation.y+=dt;break;
-  case 3:Q.w.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*9)*.45);PET.seg.forEach((s,k)=>{s.rotation.y=Math.sin(t*4-k*.8)*.35;});if(atk&&(PET.ring=(PET.ring||0)-dt)<=0){PET.ring=.35;ringFx(PET.pos.clone(),Math.random()<.5?C(.4,2.4,2.4):C(3,2.3,.6),2.2*ps,.35,true);}break;
+  case 3:if(Q.glb){petAnimD(Q,t,dt,dash,idle,atk);if(atk&&(PET.ring=(PET.ring||0)-dt)<=0){PET.ring=.35;ringFx(PET.pos.clone(),Math.random()<.5?C(.4,2.4,2.4):C(3,2.3,.6),2.2*ps,.35,true);}break;}Q.w.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*9)*.45);PET.seg.forEach((s,k)=>{s.rotation.y=Math.sin(t*4-k*.8)*.35;});if(atk&&(PET.ring=(PET.ring||0)-dt)<=0){PET.ring=.35;ringFx(PET.pos.clone(),Math.random()<.5?C(.4,2.4,2.4):C(3,2.3,.6),2.2*ps,.35,true);}break;
   case 4:if(Q.glb)petAnimX(Q,t,dt,dash,idle,atk,ps);Q.core.material.emissive.setHSL((t*.6)%1,1,.5);Q.core.rotation.y+=dt*4;if(dash||!P.onGround&&Math.random()<.3){const c=[C(.4,2.4,2.8),C(.6,2.6,.8),C(3,1.2,.3)];for(let k=0;k<3;k++)emit(g.position.x+rnd(-.2,.2),g.position.y-.2,g.position.z+rnd(-.2,.2),rnd(-.5,.5),-3,rnd(-.5,.5),c[k],.3*ps,.35);}break;
-  case 5:{let prev=PET.pos;PET.seg.forEach((s,k)=>{if(!k){s.position.set(0,0,0);return;}const w=g.worldToLocal(prev.clone());s.position.lerp(w.add(v3(0,0,-.18)),Math.min(1,dt*10));prev=g.localToWorld(s.position.clone());});break;}
+  case 5:{let prev=PET.pos;PET.seg.forEach((s,k)=>{if(!k){s.position.set(0,0,0);return;}const w=g.worldToLocal(prev.clone());s.position.lerp(w.add(v3(0,0,Q.dv?-.26:-.18)),Math.min(1,dt*10));const pw=prev.clone();prev=g.localToWorld(s.position.clone());if(Q.dv)s.lookAt(pw);});if(Q.dv&&Q.jaw)Q.jaw.rotation.x=.08+Math.max(0,Math.sin(t*3))*.25+(atk?.3:0);break;}
+  case 8:Q.disk.rotation.z+=dt*3;Q.disk.rotation.x=1.2+Math.sin(t*.8)*.15;Q.gl.material.opacity=.6+.2*Math.sin(t*4);if(Q.halo){Q.halo.position.set(PET.pos.x,getGround(PET.pos.x,PET.pos.z,PET.pos.y)+.12,PET.pos.z);Q.halo.material.opacity=(.16+.06*Math.sin(t*2))*op;}
+   if(Math.random()<dt*14){const a=rnd(0,6.283);emit(PET.pos.x+Math.cos(a)*.6,PET.pos.y+rnd(-.1,.1),PET.pos.z+Math.sin(a)*.6,-Math.cos(a)*1.2,0,-Math.sin(a)*1.2,Math.random()<.5?C(3,2.1,.6):C(2,.5,3),.2*ps,.5);}break;
   case 6:if(Q.glb)petAnimN(Q,t,dt,dash,idle,atk,ps);Q.eye.scale.setScalar(1+.25*Math.sin(t*5));if(Math.random()<.7*ps)emit(PET.pos.x,PET.pos.y,PET.pos.z,0,0,0,C(.05,0,.08),.45*ps,.45);if(Math.random()<.08)g.position.x+=rnd(-.05,.05);break;
   case 7:if(Q.glb)petAnimA(Q,t,dt,dash,idle,atk);g.rotation.z=Math.sin(t*1.4)*.08;if(Q.halo){Q.halo.position.set(PET.pos.x,getGround(PET.pos.x,PET.pos.z,PET.pos.y)+.12,PET.pos.z);Q.halo.material.opacity=(.18+.07*Math.sin(t*2))*op;}if(Math.random()<dt*8)em(C(3,2.6,1.2),.2,.9,rnd(.2,.6));break;}
  if(Math.random()<dt*(combat?3:8))em(petCol(i),.28,.6);}
@@ -287,6 +306,11 @@ function petAnimX(Q,t,dt,dash,idle,atk,ps){const S=Q.S,k=Math.min(1,dt*8);
  petRot(S.armL,am?-1.35:dash?.7:Math.sin(t*1.8)*.08,0,am?.15:-.12,k);petRot(S.armR,am?-1.35:dash?.7:-Math.sin(t*1.8)*.08,0,am?-.15:.12,k);
  petRot(S.head,0,idle?Math.sin(t*.9)*.6:0,0,k*.5);
  if(am&&(PET.shot=(PET.shot||0)-dt)<=0){PET.shot=.22;const f=new V3(Math.sin(PET.g.rotation.y),0,Math.cos(PET.g.rotation.y));[[-1,C(.4,2.4,2.8)],[1,C(3,1.2,.3)]].forEach(([s,c])=>{const p=S[s<0?'armL':'armR'].getWorldPosition(new V3()).addScaledVector(f,.5);for(let n=0;n<4;n++)emit(p.x,p.y,p.z,f.x*rnd(6,10),rnd(-.4,.4),f.z*rnd(6,10),c,.3*ps,.25);});}}
+// dragões (Aethelgard / Aethelis): asas batendo, cabeça e pernas
+function petAnimD(Q,t,dt,dash,idle,atk){const S=Q.S,k=Math.min(1,dt*9),f=Math.sin(t*(dash?11:idle?3:6))*(dash?.55:.38);
+ petRot(S.armL,0,0,.15+f,k);petRot(S.armR,0,0,-.15-f,k);if(S.head)petRot(S.head,atk?-.35:Math.sin(t*1.5)*.08,idle?Math.sin(t*.7)*.4:0,0,k*.6);
+ if(S.legL)petRot(S.legL,.3+Math.sin(t*2)*.1,0,0,k);if(S.legR)petRot(S.legR,.3+Math.sin(t*2+1)*.1,0,0,k);petRot(S.torso,dash?.4:Math.sin(t*1.2)*.05,0,0,k*.6);
+ S.torso.position.y=S.torso.userData.p0.y-f*.02;}
 // Querubim (Angel Emblem): asas batendo devagar, garras balançando; no ataque abre as asas num clarão dourado
 function petAnimA(Q,t,dt,dash,idle,atk){const S=Q.S,k=Math.min(1,dt*8),fl=Math.sin(t*(dash?9:idle?2.2:3.6))*(dash?.55:.3);
  petRot(S.armL,0,-.15,fl,k);petRot(S.armR,0,.15,-fl,k);if(atk){S.armL.rotation.z=.5;S.armR.rotation.z=-.5;}
@@ -318,4 +342,6 @@ function remPick(v){tpClose();if(v==='go'){REM.pass=true;heraldInteract({her:'he
  setTimeout(()=>{memClose();if(!G.boss&&REM.on)beginBoss(i);},1400);}
 function remRestore(){const s=REM.save;REM.on=false;REM.save=null;if(!s)return;HER.idx=s.idx;HER.st=s.st;HER.prog=s.prog;HER.summonT=-1;herSave();G.idx=HER.idx;updateGList();}
 {const hb=heraldBossDown;heraldBossDown=function(i){if(!REM.on)return hb.apply(this,arguments);LS.set('essencia_'+i,'1');remRestore();placePlayer();restorePlayer();arenaRestore();fadeTo(0,1.4);setMusic('calm');toast('REVANCHE VENCIDA<small>'+GNAMES[i]+' · a jornada dos selos continua de onde parou</small>',3);};}
+// ?pular=1 · começa direto no santuário, sem prólogo nem abertura (só na primeira vez)
+if(new URLSearchParams(location.search).has('pular')&&typeof U17!=='undefined'){let seen=false,n=0;const iv=setInterval(()=>{n++;const on=U17.pro||U17.ini;if(on){seen=true;U17.hold=99;}else if(seen&&n>40){clearInterval(iv);}if(n>600)clearInterval(iv);},50);}
 window.U32=true;
