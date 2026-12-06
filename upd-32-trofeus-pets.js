@@ -8,7 +8,7 @@
 //    fim do cálculo de status) e Pedestal de Invocação, ao lado de Kaelor. Pet ativo segue o jogador.
 //  · Teste: ?trofeus=1 desbloqueia todos os troféus e pets
 // =====================================================================
-const TP_CFG={trophyChance:.10,petChance:.25,firstWinTrophy:true,maxAttuned:3,combatOpacity:.65,wall:v3(-18,PLAT_Y+.35,74),ped:v3(-6,PLAT_Y+.35,77)};
+const TP_CFG={trophyChance:.10,petChance:.25,firstWinTrophy:true,maxAttuned:3,combatOpacity:.65,petScale:1.3,wall:v3(-18,PLAT_Y+.35,74),ped:v3(-6,PLAT_Y+.35,77)};
 const TP=[
  {id:'aethelgard',tr:'Relógio Romano Dourado',bn:'+1,5% Vida Máxima',k:'hp',v:.015,it:'Mostrador Estilhaçado de Cronos',pet:'Filhote de Dragão-Relógio',hex:'#fbbf24'},
  {id:'vaelis',tr:'Visor Hexagonal Roxo Neon',bn:'−2% recarga do Dash',k:'dash',v:.02,it:'Núcleo de Telemetria Roxo',pet:'Mini-Mecha & Satélite V-00',hex:'#c084fc',ground:1},
@@ -201,7 +201,26 @@ function tpDrop(i,k,p){p.y=getGround(p.x,p.z,p.y+2)+1.3;const tro=k==='tro',col=
 const PET={g:null,i:-1,mats:[],pos:new V3(),vel:new V3(),idleT:0,t:0,parts:{},seg:[],trail:0,dashW:0,atkW:0};
 function petMat(c,e,ei,o){const m=new THREE.MeshStandardMaterial(Object.assign({color:c,emissive:e||0,emissiveIntensity:ei||1,metalness:.5,roughness:.4,flatShading:true,transparent:true},o||{}));if(o&&o.opacity)m.userData.o=o.opacity;PET.mats.push(m);return m;}
 function petBasic(c){const m=new THREE.MeshBasicMaterial({color:c,transparent:true});PET.mats.push(m);return m;}
+// modelos .glb convertidos (pet-vaelis-model.js / pet-xm99-model.js): partes separadas com pivô (ombro, quadril, base da cabeça)
+const pb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let k=0;k<b.length;k++)u[k]=b.charCodeAt(k);return u;};
+function petGlb(M,h,y0,tint,ov){const root=new THREE.Group(),S={};root.scale.setScalar(h);root.position.y=y0;
+ const mat=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.45,roughness:.45,flatShading:true,transparent:true,emissive:tint,emissiveIntensity:.35});PET.mats.push(mat);
+ for(const pt of M.parts){const pv=(ov&&ov[pt.name])||pt.pv,q=new Int16Array(pb64(pt.p).buffer),n=pt.n,pos=new Float32Array(n*3);
+  for(let k=0;k<n;k++){pos[k*3]=q[k*3]/20000-pv[0];pos[k*3+1]=q[k*3+1]/20000-pv[1];pos[k*3+2]=q[k*3+2]/20000-pv[2];}
+  const ib=pb64(pt.i),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(pb64(pt.c),3,true));
+  geo.setIndex(new THREE.BufferAttribute(pt.big?new Uint32Array(ib.buffer):new Uint16Array(ib.buffer),1));geo.computeVertexNormals();
+  const piv=new THREE.Group();piv.position.set(pv[0],pv[1],pv[2]);piv.userData.p0=piv.position.clone();piv.add(new THREE.Mesh(geo,mat));root.add(piv);S[pt.name]=piv;}
+ return {root,S};}
 function petBuild(i){const g=new THREE.Group(),Q=PET.parts={};PET.mats=[];PET.seg=[];
+ if(i===1&&window.PET_VAELIS_MODEL){const m=petGlb(PET_VAELIS_MODEL,.95,0,0x3b0764);g.add(m.root);Q.S=m.S;Q.glb=1;
+  Q.thr=mesh(new THREE.ConeGeometry(.08,.22,6),petBasic(C(1.6,.5,3)),0,.02,-.05);Q.thr.rotation.x=Math.PI;g.add(Q.thr);
+  Q.orbs=[0,1,2].map(k=>{const o=mesh(new THREE.SphereGeometry(.045,8,6),petBasic(C(2.6,.6,3)));g.add(o);return o;});g.scale.setScalar(1);return g;}
+ if(i===4&&window.PET_XM_MODEL){const m=petGlb(PET_XM_MODEL,.85,-.5,0x0b2530,{armL:[-.2,.7,0],armR:[.2,.7,0]});g.add(m.root);Q.S=m.S;Q.glb=1;
+  Q.core=mesh(new THREE.OctahedronGeometry(.05,0),petMat(0xffffff,0xffffff,1.5),0,.05,.14);g.add(Q.core);g.scale.setScalar(1);return g;}
+ if(i===6&&window.PET_NULL_MODEL){const m=petGlb(PET_NULL_MODEL,.95,-.5,0x1e0538);g.add(m.root);Q.S=m.S;Q.glb=1;m.root.children.forEach(c=>c.children[0].material.userData.o=.92);
+  Q.eye=mesh(new THREE.SphereGeometry(.035,10,8),petBasic(C(2,.6,3.2)),0,.29,.1);g.add(Q.eye);return g;}
+ if(i===7&&window.PET_XEROC_MODEL){const m=petGlb(PET_XEROC_MODEL,.9,-.45,0x4a3000);g.add(m.root);Q.S=m.S;Q.glb=1;
+  Q.halo=new THREE.Mesh(discGeo,addMat(C(1.6,1.3,.5),.25));Q.halo.rotation.x=-Math.PI/2;Q.halo.scale.setScalar(2.6);scene.add(Q.halo);return g;}
  switch(i){
   case 0:{const go=petMat(0xd4a72c,0x4a3000),body=mesh(new THREE.SphereGeometry(.22,10,8),go);body.scale.set(1,.9,1.4);g.add(body);g.add(mesh(new THREE.SphereGeometry(.13,8,6),go,0,.12,.27));
    const cl=new THREE.Group();cl.position.set(0,0,.24);g.add(cl);cl.add(mesh(new THREE.CircleGeometry(.11,16),petMat(0xfef3c7,0x6b5000,1.4)));const h1=mesh(new THREE.BoxGeometry(.012,.08,.01),petBasic(0x111111),0,.035,.01),h2=mesh(new THREE.BoxGeometry(.01,.1,.01),petBasic(0x111111),0,.045,.012);cl.add(h1,h2);Q.hands=[h1,h2];
@@ -220,7 +239,7 @@ function petBuild(i){const g=new THREE.Group(),Q=PET.parts={};PET.mats=[];PET.se
   case 7:{const go=petMat(0xe6c25a,0x6a4b00,1.1,{metalness:.9,roughness:.25}),wh=petMat(0xf8fafc,0x666666,.6);const m=mesh(new THREE.ConeGeometry(.2,.42,4),go);m.rotation.set(Math.PI,Math.PI/4,0);m.scale.z=.4;m.position.set(0,.05,.06);g.add(m);g.add(mesh(new THREE.OctahedronGeometry(.045,0),petBasic(C(3,2.4,.6)),0,.11,.13));
    const cl=new THREE.Mesh(new THREE.ConeGeometry(.22,.4,8,1,true),wh);cl.position.y=-.15;g.add(cl);Q.halo=new THREE.Mesh(discGeo,addMat(C(1.6,1.3,.5),.25));Q.halo.rotation.x=-Math.PI/2;Q.halo.scale.setScalar(2.2);scene.add(Q.halo);break;}}
  g.scale.setScalar(1.25);return g;}
-function petSpawn(i){if(PET.g){if(PET.parts.halo)uKill(PET.parts.halo);uKill(PET.g);PET.g=null;}PET.i=i;if(i<0||!TPS.pet(i))return;PET.g=petBuild(i);scene.add(PET.g);PET.pos.copy(P.pos).add(v3(0,2,0));PET.g.position.copy(PET.pos);burst(PET.pos,C(.6,2.2,2.8),24,6,.4,.6);}
+function petSpawn(i){if(PET.g){if(PET.parts.halo)uKill(PET.parts.halo);uKill(PET.g);PET.g=null;}PET.i=i;if(i<0||!TPS.pet(i))return;PET.g=petBuild(i);PET.g.scale.multiplyScalar(TP_CFG.petScale);scene.add(PET.g);PET.pos.copy(P.pos).add(v3(0,2,0));PET.g.position.copy(PET.pos);burst(PET.pos,C(.6,2.2,2.8),24,6,.4,.6);}
 const petCol=i=>[C(3,2.2,.6),C(2.2,.5,3),C(1.8,.5,3),C(.4,2.4,2.4),C(1,2.4,2.8),C(2.4,.5,2.6),C(.8,.2,1.4),C(3,2.6,1.2)][i];
 function petTick(dt){if(TPS.act!==PET.i||(PET.g===null&&TPS.act>=0&&TPS.pet(TPS.act)))petSpawn(TPS.act);const g=PET.g;if(!g)return;const i=PET.i,Q=PET.parts;PET.t+=dt;const t=PET.t;
  const show=!CN.on&&!P.dead&&!MEM.inside;g.visible=show;if(Q.halo)Q.halo.visible=show;if(!show)return;
@@ -237,14 +256,50 @@ function petTick(dt){if(TPS.act!==PET.i||(PET.g===null&&TPS.act>=0&&TPS.pet(TPS.
  const ps=combat?.55:1;PET.trail-=dt;const em=(c,s,l,vy)=>{emit(PET.pos.x+rnd(-.15,.15),PET.pos.y+rnd(-.1,.1),PET.pos.z+rnd(-.15,.15),rnd(-.3,.3),vy||rnd(-.3,.4),rnd(-.3,.3),c,s*ps,l||.5);};
  switch(i){
   case 0:Q.w.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*(idle?-10:12))*.5);Q.hands[0].rotation.z+=dt*(idle?3:-.5);Q.hands[1].rotation.z+=dt*(idle?12:-4);if(idle&&Math.random()<dt*6)em(C(3,2.3,.6),.25,.6);break;
-  case 1:Q.orbs.forEach((o,k)=>{const a=t*3+k*2.094;if(PET.dashW>0){const d=(.4-PET.dashW)/.4;o.position.set(Math.cos(k*2.094)*.15,.45,.3+d*4);}else o.position.set(Math.cos(a)*.32,.5+Math.sin(a*2)*.05,Math.sin(a)*.32);});Q.thr.visible=!P.onGround||dash;if(Q.thr.visible&&Math.random()<.6)emit(g.position.x,g.position.y,g.position.z,0,-2,0,C(1.6,.5,3),.3*ps,.3);break;
+  case 1:if(Q.glb)petAnimV(Q,t,dt,dash,idle,atk);Q.orbs.forEach((o,k)=>{const a=t*3+k*2.094;if(PET.dashW>0){const d=(.4-PET.dashW)/.4;o.position.set(Math.cos(k*2.094)*.15,.45,.3+d*4);}else o.position.set(Math.cos(a)*.32,.5+Math.sin(a*2)*.05,Math.sin(a)*.32);});Q.thr.visible=!P.onGround||dash;if(Q.thr.visible&&Math.random()<.6)emit(g.position.x,g.position.y,g.position.z,0,-2,0,C(1.6,.5,3),.3*ps,.3);break;
   case 2:Q.rocks.forEach((r,k)=>{const a=t*(idle?2.2:1.2)+k*1.256,R=idle?.55:.38;r.position.set(Math.cos(a)*R,Math.sin(a*1.3+k)*.15,Math.sin(a)*R);});g.children[0].rotation.y+=dt;break;
   case 3:Q.w.forEach((w,k)=>w.rotation.z=(k?-1:1)*Math.sin(t*9)*.45);PET.seg.forEach((s,k)=>{s.rotation.y=Math.sin(t*4-k*.8)*.35;});if(atk&&(PET.ring=(PET.ring||0)-dt)<=0){PET.ring=.35;ringFx(PET.pos.clone(),Math.random()<.5?C(.4,2.4,2.4):C(3,2.3,.6),2.2*ps,.35,true);}break;
-  case 4:Q.core.material.emissive.setHSL((t*.6)%1,1,.5);Q.core.rotation.y+=dt*4;if(dash||!P.onGround&&Math.random()<.3){const c=[C(.4,2.4,2.8),C(.6,2.6,.8),C(3,1.2,.3)];for(let k=0;k<3;k++)emit(g.position.x+rnd(-.2,.2),g.position.y-.2,g.position.z+rnd(-.2,.2),rnd(-.5,.5),-3,rnd(-.5,.5),c[k],.3*ps,.35);}break;
+  case 4:if(Q.glb)petAnimX(Q,t,dt,dash,idle,atk,ps);Q.core.material.emissive.setHSL((t*.6)%1,1,.5);Q.core.rotation.y+=dt*4;if(dash||!P.onGround&&Math.random()<.3){const c=[C(.4,2.4,2.8),C(.6,2.6,.8),C(3,1.2,.3)];for(let k=0;k<3;k++)emit(g.position.x+rnd(-.2,.2),g.position.y-.2,g.position.z+rnd(-.2,.2),rnd(-.5,.5),-3,rnd(-.5,.5),c[k],.3*ps,.35);}break;
   case 5:{let prev=PET.pos;PET.seg.forEach((s,k)=>{if(!k){s.position.set(0,0,0);return;}const w=g.worldToLocal(prev.clone());s.position.lerp(w.add(v3(0,0,-.18)),Math.min(1,dt*10));prev=g.localToWorld(s.position.clone());});break;}
-  case 6:Q.eye.scale.setScalar(1+.25*Math.sin(t*5));if(Math.random()<.7*ps)emit(PET.pos.x,PET.pos.y,PET.pos.z,0,0,0,C(.05,0,.08),.45*ps,.45);if(Math.random()<.08)g.position.x+=rnd(-.05,.05);break;
-  case 7:g.rotation.z=Math.sin(t*1.4)*.08;if(Q.halo){Q.halo.position.set(PET.pos.x,getGround(PET.pos.x,PET.pos.z,PET.pos.y)+.12,PET.pos.z);Q.halo.material.opacity=(.18+.07*Math.sin(t*2))*op;}if(Math.random()<dt*8)em(C(3,2.6,1.2),.2,.9,rnd(.2,.6));break;}
+  case 6:if(Q.glb)petAnimN(Q,t,dt,dash,idle,atk,ps);Q.eye.scale.setScalar(1+.25*Math.sin(t*5));if(Math.random()<.7*ps)emit(PET.pos.x,PET.pos.y,PET.pos.z,0,0,0,C(.05,0,.08),.45*ps,.45);if(Math.random()<.08)g.position.x+=rnd(-.05,.05);break;
+  case 7:if(Q.glb)petAnimA(Q,t,dt,dash,idle,atk);g.rotation.z=Math.sin(t*1.4)*.08;if(Q.halo){Q.halo.position.set(PET.pos.x,getGround(PET.pos.x,PET.pos.z,PET.pos.y)+.12,PET.pos.z);Q.halo.material.opacity=(.18+.07*Math.sin(t*2))*op;}if(Math.random()<dt*8)em(C(3,2.6,1.2),.2,.9,rnd(.2,.6));break;}
  if(Math.random()<dt*(combat?3:8))em(petCol(i),.28,.6);}
+// ---------- animação dos pets com modelo ----------
+const petRot=(o,x,y,z,k)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.y+=(y-o.rotation.y)*k;o.rotation.z+=(z-o.rotation.z)*k;};
+function petAnimV(Q,t,dt,dash,idle,atk){const S=Q.S,sp=Math.hypot(PET.vel.x,PET.vel.z),air=!P.onGround,k=Math.min(1,dt*10);PET.walk=(PET.walk||0)+dt*Math.min(sp,14)*1.1;
+ const w=sp>1.2&&!air?Math.min(1,sp/8):0,ph=PET.walk,sw=Math.sin(ph)*.7*w;
+ // pernas: passada no chão, encolhidas no ar
+ petRot(S.legL,air?-.6:sw,0,0,k);petRot(S.legR,air?-.5:-sw,0,0,k);
+ // braços: balanço oposto às pernas; no ataque do jogador, soco para frente; no dash, para trás
+ const pun=atk?-1.5:0;petRot(S.armL,dash?.8:atk&&Math.sin(t*20)>0?pun:-sw*.8,0,idle?-.08-Math.sin(t*1.6)*.05:-.05,k);petRot(S.armR,dash?.8:atk&&Math.sin(t*20)<=0?pun:sw*.8,0,idle?.08+Math.sin(t*1.6)*.05:.05,k);
+ // tronco: sobe e desce com os passos, inclina no dash
+ S.torso.position.y=S.torso.userData.p0.y+Math.abs(Math.cos(ph))*.025*w+(idle?Math.sin(t*2)*.008:0);petRot(S.torso,dash?.35:w*.08,0,Math.sin(ph)*.04*w,k);
+ // cabeça-disco: flutua, gira devagar e olha em volta quando parado
+ S.head.position.y=S.head.userData.p0.y+Math.sin(t*2.4)*.03;petRot(S.head,0,idle?Math.sin(t*.7)*.8:0,Math.sin(t*1.3)*.06,k*.5);
+ // orbes laterais: flutuam e orbitam o corpo; no dash disparam para frente
+ ['orbL','orbR'].forEach((n,j)=>{const o=S[n],p0=o.userData.p0,s=j?1:-1;if(dash){o.position.set(p0.x*.6,p0.y-.05,.35);}else{const a=t*1.5+j*Math.PI;o.position.set(p0.x+Math.cos(a)*.04*s,p0.y+Math.sin(t*2.2+j*1.7)*.05,p0.z+Math.sin(a)*.08);}o.rotation.y+=dt*(idle?2.5:1);});}
+function petAnimX(Q,t,dt,dash,idle,atk,ps){const S=Q.S,k=Math.min(1,dt*8);
+ // voo pairado: pernas balançam soltas, inclina para frente ao se mover/dash
+ const mv=Math.min(1,Math.hypot(PET.vel.x,PET.vel.z)/10);petRot(S.legL,.25*mv+Math.sin(t*2.2)*.12+(dash?.6:0),0,-.05,k);petRot(S.legR,.25*mv+Math.sin(t*2.2+1)*.12+(dash?.6:0),0,.05,k);
+ petRot(S.torso,dash?.45:mv*.2,0,Math.sin(t*1.3)*.04,k);PET.g.children[0].rotation.x=0;
+ // braços-canhão: abertos em guarda; mira para frente quando o jogador ataca, com disparo ciano/laranja
+ PET.aim=Math.max(0,(PET.aim||0)-dt);if(atk)PET.aim=.6;const am=PET.aim>0;
+ petRot(S.armL,am?-1.35:dash?.7:Math.sin(t*1.8)*.08,0,am?.15:-.12,k);petRot(S.armR,am?-1.35:dash?.7:-Math.sin(t*1.8)*.08,0,am?-.15:.12,k);
+ petRot(S.head,0,idle?Math.sin(t*.9)*.6:0,0,k*.5);
+ if(am&&(PET.shot=(PET.shot||0)-dt)<=0){PET.shot=.22;const f=new V3(Math.sin(PET.g.rotation.y),0,Math.cos(PET.g.rotation.y));[[-1,C(.4,2.4,2.8)],[1,C(3,1.2,.3)]].forEach(([s,c])=>{const p=S[s<0?'armL':'armR'].getWorldPosition(new V3()).addScaledVector(f,.5);for(let n=0;n<4;n++)emit(p.x,p.y,p.z,f.x*rnd(6,10),rnd(-.4,.4),f.z*rnd(6,10),c,.3*ps,.25);});}}
+// Querubim (Angel Emblem): asas batendo devagar, garras balançando; no ataque abre as asas num clarão dourado
+function petAnimA(Q,t,dt,dash,idle,atk){const S=Q.S,k=Math.min(1,dt*8),fl=Math.sin(t*(dash?9:idle?2.2:3.6))*(dash?.55:.3);
+ petRot(S.armL,0,-.15,fl,k);petRot(S.armR,0,.15,-fl,k);if(atk){S.armL.rotation.z=.5;S.armR.rotation.z=-.5;}
+ petRot(S.legL,Math.sin(t*1.7)*.1,0,-Math.sin(t*1.7)*.06,k);petRot(S.legR,Math.sin(t*1.7+1)*.1,0,Math.sin(t*1.7+1)*.06,k);
+ petRot(S.torso,dash?.35:Math.sin(t*1.1)*.05,idle?Math.sin(t*.5)*.25:0,0,k*.6);
+ if(atk&&Math.random()<.5){const p=PET.pos;emit(p.x+rnd(-.6,.6),p.y+rnd(-.3,.4),p.z+rnd(-.6,.6),rnd(-1,1),rnd(.5,2),rnd(-1,1),C(3,2.4,.8),.3,.6);}}
+// Espectro Nulo (Shadow Spirit): tentáculos se contorcendo, cauda arrastando, cabeça inclinando, tremor de glitch
+function petAnimN(Q,t,dt,dash,idle,atk,ps){const S=Q.S,k=Math.min(1,dt*9);
+ petRot(S.armL,Math.sin(t*2.6)*.35+(atk?-.9:0),0,-.15-Math.sin(t*3.1)*.2,k);petRot(S.armR,Math.sin(t*2.6+2)*.35+(atk?-.9:0),0,.15+Math.sin(t*3.1+1)*.2,k);
+ petRot(S.legL,.3+Math.sin(t*3.5)*.25+(dash?.7:0),0,0,k);petRot(S.legR,.3+Math.sin(t*3.5+1.4)*.25+(dash?.7:0),0,0,k);
+ petRot(S.head,Math.sin(t*1.3)*.12,idle?Math.sin(t*.8)*.6:0,Math.sin(t*1.9)*.1,k*.6);petRot(S.torso,dash?.5:0,0,Math.sin(t*2)*.05,k);
+ if(Math.random()<.06){S.head.position.x=S.head.userData.p0.x+rnd(-.03,.03);}else S.head.position.x+=(S.head.userData.p0.x-S.head.position.x)*.3;
+ if(Math.random()<(dash?1:.35)*ps){const p=PET.pos;emit(p.x+rnd(-.2,.2),p.y+rnd(-.6,.2),p.z+rnd(-.2,.2),0,rnd(-.2,.3),0,Math.random()<.7?C(.05,0,.08):C(1.4,.3,2.2),.4*ps,.6);}}
 U_TICKS.push(petTick);
 {const rv=renderViews;renderViews=function(){if(PET.g&&CN.on){PET.g.visible=false;if(PET.parts.halo)PET.parts.halo.visible=false;}return rv.apply(this,arguments);};}
 $('hint').insertAdjacentHTML('beforeend','<br>Troféus e pets: <b>Parede Rúnica</b> e <b>Pedestal</b> ao lado do Kaelor');
