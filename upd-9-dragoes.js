@@ -17,8 +17,8 @@ function rbKit(B){const K={fx:[],cur:null,last:'',vw:0};B.K=K;
  K.ring=(c,o)=>{o=Object.assign({r:2,v:22,max:44,dmg:80,col:RB_COL.cy,gaps:[],gw:.42,h:1.6},o);const g=new THREE.Group(),m=rbMat(o.col,.9),gm=rbMat(RB_COL.go,.8);const G=o.gaps.slice().sort((a,b)=>a-b),N=G.length;
   const arc=(a,L,mat,rr)=>{const t=new THREE.TorusGeometry(1,rr,5,Math.max(6,Math.round(L*14)),L);t.rotateX(-Math.PI/2);const q=new THREE.Mesh(t,mat);q.rotation.y=a;g.add(q);};
   if(!N)arc(0,6.2832,m,.02);else for(let i=0;i<N;i++){const a=G[i]+o.gw,b=G[(i+1)%N]-o.gw+(i===N-1?6.2832:0);arc(a,b-a,m,.02);arc(G[i]-o.gw,o.gw*2,gm,.006);}
-  g.position.copy(c);const q=K.grp(g);let r=o.r,hit=false;q.upd=dt=>{r+=o.v*dt;g.scale.set(r,r*.6,r);m.opacity=.9*clamp((o.max-r)/8,0,1);gm.opacity=m.opacity*.8;
-   const dx=P.pos.x-c.x,dz=P.pos.z-c.z,d=Math.hypot(dx,dz);if(!hit&&!P.dead&&Math.abs(d-r)<1.1){const gh=P.pos.y-c.y;let a=Math.atan2(-dz,dx);let free=gh>o.h||gh<-3;for(const x of G)if(Math.abs(wrapA(a-x))<o.gw+.03)free=true;if(!free){hit=true;hurtPlayer(o.dmg,c);}}
+  g.position.copy(c);const q=K.grp(g);let r=o.r,hit=false;q.upd=dt=>{r+=o.v*dt;g.scale.set(r,r*.6,r);if(o.spin)g.rotation.y=o.spin*q.t;m.opacity=.9*clamp((o.max-r)/8,0,1);gm.opacity=m.opacity*.8;
+   const dx=P.pos.x-c.x,dz=P.pos.z-c.z,d=Math.hypot(dx,dz);if(!hit&&!P.dead&&Math.abs(d-r)<1.1){const gh=P.pos.y-c.y;let a=Math.atan2(-dz,dx);let free=gh>o.h||gh<-3;for(const x of G)if(Math.abs(wrapA(a-x-g.rotation.y))<o.gw+.03)free=true;if(!free){hit=true;hurtPlayer(o.dmg,c);}}
    if(r>=o.max)q.kill();};return q;};
  K.tick=dt=>{for(const o of K.fx.slice())if(o.upd){o.t=(o.t||0)+dt;o.upd(dt);}};
  K.cancel=()=>{if(K.cur&&K.cur.kill)K.cur.kill();K.cur=null;for(const o of K.fx.slice())o.kill();K.fx.length=0;};
@@ -155,7 +155,7 @@ DEATH.aethelgard=B=>B.agDeath();
 // =====================================================================
 //  IV · AETHELIS
 // =====================================================================
-const AE_CFG={phase2:.5,stun:1.4,mult:1.2,pil:{hits:3,cd:18},rings:{n:3,iv:.6,gaps:2},death:3};
+const AE_CFG={move:36,phase2:.5,ult:.35,crit:.15,term:.05,stun:1.4,mult:1.25,punish:.7,tr:2,death:5.2,pil:{hits:4,cd:16,bonus:.05},spd:{p1:1.15,p2:1.25,crit:1.35},cd:{crit:.3},rings:{n:4,iv:.45,spin:.9},canon:{wind:1.5,beam:4,w:5.75,wave:.6,waveN:12,chase:.82,chaseT:.95,minChase:8,dmg:130,termMul:1.3},passive:{iv:1.6,n:6},termCrit:1.5};
 function aeProc(B){ // dragão celestial ouro/turquesa; frente em -X dentro do host, como o .glb
  const go=new THREE.MeshStandardMaterial({color:0xeab308,metalness:.88,roughness:.26,emissive:0x2a1d00,emissiveIntensity:1,flatShading:true}),go2=new THREE.MeshStandardMaterial({color:0xfde047,metalness:.8,roughness:.24,emissive:0x332400,emissiveIntensity:1,flatShading:true}),tq=new THREE.MeshStandardMaterial({color:0x0d9488,metalness:.3,roughness:.35,emissive:0x0d9488,emissiveIntensity:.6}),mb=new THREE.MeshStandardMaterial({color:0x2dd4bf,transparent:true,opacity:.5,side:THREE.DoubleSide,emissive:0x0d9488,emissiveIntensity:.8,roughness:.3,depthWrite:false}),gem=()=>new THREE.MeshStandardMaterial({color:0x2dd4bf,emissive:0x2dd4bf,emissiveIntensity:1.6,roughness:.1,metalness:.1});
  const root=B.root;root.children.slice().forEach(c=>{c.visible=false;});const host=new THREE.Group();host.rotation.y=Math.PI/2;root.add(host);const G={};['torso','head','wingL','wingR','tail'].forEach(n=>G[n]=new THREE.Group());host.add(G.torso);['head','wingL','wingR','tail'].forEach(n=>G.torso.add(G[n]));
@@ -172,7 +172,7 @@ function aeProc(B){ // dragão celestial ouro/turquesa; frente em -X dentro do h
  for(const s of [-1,1]){X(T,new THREE.CylinderGeometry(.32,.2,1.7,6),go,-1.1,-1.3,s*.8,0,0,-.35);X(T,new THREE.CylinderGeometry(.4,.22,1.9,6),go,1.5,-2.2,s*.8,0,0,.25);for(let q=-1;q<=1;q++)X(T,new THREE.ConeGeometry(.08,.5,4),go2,-1.55,-2.2,s*.8+q*.15,0,0,2.6);}
  const A=(par,x,y,z)=>{const o=new THREE.Object3D();o.position.set(x,y,z);par.add(o);return o;};B.mats=[go,go2,tq];
  const mat={userData:{}};B.aeM={G,ring:null,hm:A(H,-1.6,2.1,0),tm:A(n,1,-.4,0),mat,ph:0,hy:0,hz:0};B.aep={gems,segs,hd};const a0=B.anim;B.anim=(dt,b)=>{a0(dt,b);animAethelisModel(B,dt);segs.forEach((q,i)=>{q.rotation.y=Math.sin(B.t*1.9-i*.7)*.16;q.rotation.z=Math.sin(B.t*1.5-i*.6)*.1;});};}
-MAKERS[3]=(mk=>function(){const B=mk(),K=rbKit(B);let ready=false,pose='',gemOn=[],sg=0,kd=0,fold=0,spread=0,lay=0;B.rework='ae';const FL=3.6;B.phase=1;
+MAKERS[3]=(mk=>function(){const B=mk(),K=rbKit(B);let ready=false,pose='',gemOn=[],sg=0,kd=0,fold=0,spread=0,lay=0;B.rework='ae';B.title='Regente da Ressonância Áurica';const FL=3.6;B.phase=1;
  // sem escudo, sem coroa de anéis, sem emissor de ondas do corpo
  B.shieldOn=false;B.shield.visible=false;B.onBeat=()=>{};B.breakShield=()=>{if(gemOn.length)dissonance(B.focus(new V3()));};
  const anchors={};
@@ -185,64 +185,162 @@ MAKERS[3]=(mk=>function(){const B=mk(),K=rbKit(B);let ready=false,pose='',gemOn=
  const holds=c=>{let h=false;c.traverse(o=>{if(o===B.head||B.neck.includes(o)||o===B.tail[0]||o===B.tailTip)h=true;});return h;};
  const GM=['head_gem','chest_gem','wing_gem_R1','wing_gem_R2','wing_gem_L1','wing_gem_L2'],glow={},lit={};let shat=false;
  const at=k=>anchors[k]?anchors[k].getWorldPosition(new V3()):B.pos.clone();
- const setGem=(...L)=>{gemOn=L;};const WG=['wing_gem_R1','wing_gem_R2','wing_gem_L1','wing_gem_L2'];
- function dissonance(p){if(B.stunT>0||K.dead||K.tr)return;K.cancel();gemOn=[];pose='';B.stunT=AE_CFG.stun;K.dz=AE_CFG.stun;setState(B,'idle',1.2);burst(p,RB_COL.cy,50,16,.6,1);burst(p,COL.gold,30,12,.6,.9);ringFx(p.clone(),RB_COL.cy,14,.5,true);tone('sawtooth',880,622,.5,.12,AU.rev);tone('sawtooth',932,640,.5,.12,AU.rev);sfx('parry');toast('DISSONÂNCIA<small>harmonia quebrada · +20% de dano</small>',1.4);}
+ // setGem guarda as últimas gemas acesas: elas continuam vulneráveis por AE_CFG.punish s depois do golpe
+ const setGem=(...L)=>{gemOn=L;if(L.length)K.lg=L;};const WG=['wing_gem_R1','wing_gem_R2','wing_gem_L1','wing_gem_L2'];
+ const live=()=>gemOn.length?gemOn:(K.pw>0&&K.lg&&!K.cur?K.lg:[]);
+ function adrOrbs(p){for(let k=0;k<5;k++){const o=glowSprite(k%2?RB_COL.go:RB_COL.cy,1.5);o.position.copy(p).add(v3(rnd(-2,2),rnd(-1,2),rnd(-2,2)));scene.add(o);let t=0;const v=v3(rnd(-8,8),rnd(4,10),rnd(-8,8)),c=new V3();
+  addFx({update(dt){t+=dt;pChest(c);const to=c.sub(o.position);v.lerp(to.normalize().multiplyScalar(40),Math.min(1,dt*(t<.3?1:6)));o.position.addScaledVector(v,dt);if(o.position.distanceTo(pChest(new V3()))<1.4||t>2.5){scene.remove(o);o.material.dispose();if(k===0){P.adr=Math.min(100,(P.adr||0)+25);sfx('tick');}return false;}return true;}});}}
+ function dissonance(p){if(B.stunT>0||K.dead||K.tr)return;K.cancel();gemOn=[];K.pw=0;pose='';sg=0;B.lookA=undefined;B.stunT=AE_CFG.stun;K.dz=AE_CFG.stun;setState(B,'idle',1.2);burst(p,RB_COL.cy,50,16,.6,1);burst(p,COL.gold,30,12,.6,.9);ringFx(p.clone(),RB_COL.cy,14,.5,true);tone('sawtooth',880,622,.5,.12,AU.rev);tone('sawtooth',932,640,.5,.12,AU.rev);sfx('parry');adrOrbs(p);toast('DISSONÂNCIA<small>acorde quebrado · atordoado · +25% de dano</small>',1.4);}
  B.dissonate=dissonance;
- B.dmgMod=d=>K.dz>0?d*AE_CFG.mult:d;
- B.onHit=(d,o,p)=>{if(o.dot)return;if(p&&!(B.stunT>0)){const rr=o.reson?3.2:2.35;for(const k of gemOn)if(at(k).distanceTo(p)<rr+(o.melee?1.6:0)||o.beam)return dissonance(at(k));}
+ const hk=()=>B.hp/B.maxHp;
+ B.dmgMod=(d,o,p)=>{if(K.dz>0)d*=AE_CFG.mult;if(B.phase>1&&hk()<=AE_CFG.term&&p&&at('chest_gem').distanceTo(p)<3.4)d*=AE_CFG.termCrit;return d;};
+ B.onHit=(d,o,p)=>{if(o.dot)return;if(p&&!(B.stunT>0)){const rr=o.reson?3.2:2.35;for(const k of live())if(at(k).distanceTo(p)<rr+(o.melee?1.6:0)||o.beam)return dissonance(at(k));}
   if(p){for(const q of K.pil||[])if(q.hp>0&&q.p.distanceTo(p)<3)hitPil(q);}};
  // melhor gema à vista do golpe: hitBoss acerta a esfera, então a gema ganha esfera própria enquanto brilha
  const gemSph=GM.map(k=>({p:new V3(0,-900,0),r:.01,k}));
- // ---- pilares de eco ----
+ // ---- pilares de eco: esquerda, direita e topo-centro ----
+ const PP=[[-40,8],[40,8],[0,-42]];
  K.pil=[];K.pilT=0;
- function pillars(){K.pil.forEach(q=>uKill(q.g));K.pil=[-1,1].map(s=>{const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xfde047,emissive:0xeab308,emissiveIntensity:1,metalness:.5,roughness:.15,flatShading:true,transparent:true,opacity:.92});g.add(mesh(new THREE.CylinderGeometry(.5,1.5,8,6),m,0,4,0),mesh(new THREE.OctahedronGeometry(1.3,0),m,0,9,0));for(let k=0;k<3;k++)g.add(meshR(new THREE.ConeGeometry(.5,3,5),m,Math.cos(k*2.1)*1.3,1.3,Math.sin(k*2.1)*1.3,Math.sin(k*2.1)*.4,0,-Math.cos(k*2.1)*.4));g.position.set(s*44,PLAT_Y-10,0);scene.add(g);return {g,m,hp:AE_CFG.pil.hits,p:v3(s*44,PLAT_Y+4,0),s,cd:0,t:0};});sfx('heavy');sfx('chime');}
- function hitPil(q){if(q.cd>0||q.hp<=0)return;q.cd=.16;q.hp--;q.m.emissiveIntensity=4;burst(q.p,COL.gold,20,9,.4,.7);sfx('hit');if(q.hp<=0){dfDebris(q.p.clone(),20,RB_COL.go,{geo:'oct',speed:14,grav:14,s0:.3,s1:.9});sfx('parry');sfx('boom',.5);q.g.visible=false;if(K.pil.every(z=>z.hp<=0)){K.pilT=AE_CFG.pil.cd;toast('PILARES DE ECO DESTRUÍDOS',1.2);}}}
+ function pillars(){K.pil.forEach(q=>uKill(q.g));K.pil=PP.map(([x,z],i)=>{const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:0xfde047,emissive:0xeab308,emissiveIntensity:1,metalness:.5,roughness:.15,flatShading:true,transparent:true,opacity:.92});g.add(mesh(new THREE.CylinderGeometry(.5,1.5,8,6),m,0,4,0),mesh(new THREE.OctahedronGeometry(1.3,0),m,0,9,0));for(let k=0;k<3;k++)g.add(meshR(new THREE.ConeGeometry(.5,3,5),m,Math.cos(k*2.1)*1.3,1.3,Math.sin(k*2.1)*1.3,Math.sin(k*2.1)*.4,0,-Math.cos(k*2.1)*.4));g.position.set(x,PLAT_Y-10,z);scene.add(g);return {g,m,hp:AE_CFG.pil.hits,p:v3(x,PLAT_Y+4,z),i,cd:0,t:0};});sfx('heavy');sfx('chime');}
+ function hitPil(q){if(q.cd>0||q.hp<=0)return;q.cd=.16;q.hp--;q.m.emissiveIntensity=4;burst(q.p,COL.gold,20,9,.4,.7);sfx('hit');if(q.hp<=0){dfDebris(q.p.clone(),20,RB_COL.go,{geo:'oct',speed:14,grav:14,s0:.3,s1:.9});sfx('parry');sfx('boom',.5);q.g.visible=false;
+   // Colapso de Pilar: quebrar um pilar enquanto ele conjura → Onda de Dissonância
+   if(K.cur&&!K.tr&&!K.dead){const p=q.p.clone();K.cancel();gemOn=[];sg=0;B.lookA=undefined;pose='';B.hp=Math.max(1,B.hp-B.maxHp*AE_CFG.pil.bonus);ringFx(p,RB_COL.go,60,.8,false);shockRing(v3(p.x,PLAT_Y,p.z),40,40,0,RB_COL.cy);B.stunT=Math.max(B.stunT,.6);setState(B,'idle',.9);shake=.8;tone('sawtooth',660,330,.6,.12,AU.rev);dmgText(B.focus(new V3()).add(v3(0,3,0)),'ONDA DE DISSONÂNCIA −5%','weak');toast('ONDA DE DISSONÂNCIA<small>conjuração interrompida · −5% de vida</small>',1.6);}
+   if(K.pil.every(z=>z.hp<=0)){K.pilT=AE_CFG.pil.cd;toast('PILARES DE ECO DESTRUÍDOS',1.2);}}}
  B.hitPillars=(p,r)=>{for(const q of K.pil)if(q.hp>0&&Math.hypot(q.p.x-p.x,q.p.z-p.z)<r+1.6&&p.y<PLAT_Y+12+r)hitPil(q);};
  function pilTick(dt){for(const q of K.pil){q.t+=dt;q.cd-=dt;q.g.position.y=lerp(q.g.position.y,PLAT_Y,Math.min(1,dt*6));q.m.emissiveIntensity=lerp(q.m.emissiveIntensity,1,Math.min(1,dt*8));if(q.hp>0){for(const o of pshots)if(Math.hypot(o.pos.x-q.p.x,o.pos.z-q.p.z)<2.3&&o.pos.y<PLAT_Y+11)hitPil(q);for(const o of AW.pr)if(Math.hypot(o.pos.x-q.p.x,o.pos.z-q.p.z)<2.6&&o.pos.y<PLAT_Y+11)hitPil(q);if(P.atkT<.12&&Math.hypot(P.pos.x-q.p.x,P.pos.z-q.p.z)<6.5)hitPil(q);if(TES.alive>0&&P.weapon===4&&pointSegDist(q.p,TES.tip,TES.end)<2.4){q.cd=Math.max(q.cd,0);hitPil(q);}}}
   if(B.phase>1&&K.pilT>0&&(K.pilT-=dt)<=0)pillars();}
  const clearPil=()=>{K.pil.forEach(q=>uKill(q.g));K.pil=[];K.pilT=0;};
+ const gapsFor=c=>{const a=Math.atan2(-(P.pos.z-c.z),P.pos.x-c.x);return [a+rnd(-.9,.9),a+Math.PI+rnd(-.9,.9)];};
+ // eco dos pilares (AE-01 e AE-06): anel menor + laser fino até o próximo pilar 0,6 s depois
+ function echo(){K.pil.forEach((q,i)=>{if(q.hp<=0)return;K.ring(v3(q.p.x,PLAT_Y,q.p.z),{v:16,max:24,dmg:70,col:RB_COL.go,gaps:gapsFor(q.p),gw:.5});
+  const o=K.pil[(i+1)%K.pil.length];let bm=null;const L=K.add({t:0});
+  L.kill=()=>{const b=bm;bm=null;if(b&&K.fx.includes(b))b.kill();K.rm(L);};
+  L.upd=dt=>{if(q.hp<=0||o.hp<=0){L.kill();return;}const a=v3(q.p.x,PLAT_Y+2.4,q.p.z),b=v3(o.p.x,PLAT_Y+2.4,o.p.z);if(!bm)bm=K.beam(RB_COL.go,.3);
+   if(L.t<.6)bm.set(a,b,true);else{bm.set(a,b,false);if((L.tk=(L.tk||0)-dt)<=0){L.tk=.3;bm.hit(75);}}if(L.t>1.3)L.kill();};});}
  const go=(x,y,z,sp,dt,tn)=>steer(B.pos,B.vel,tmpB.set(x,y,z),sp,tn||2.6,dt);
  const body=(d,r)=>{if(!P.dead&&pChest(tmpC).distanceTo(B.sph[0].p)<(r||4.4)){hurtPlayer(d,B.pos);return true;}return false;};
- const gapsFor=c=>{const a=Math.atan2(-(P.pos.z-c.z),P.pos.x-c.x);return [a+rnd(-.9,.9),a+Math.PI+rnd(-.9,.9)];};
  const ATK={
-  diap(){const A={name:'RESSONÂNCIA DE DIAPASÃO',cd:1.2,n:0};A.upd=(dt,t)=>{if(t<.8){pose='plant';setGem('chest_gem');go(B.pos.x,PLAT_Y+FL,B.pos.z,26,dt,4);A.ev(.05,'a',()=>tone('sine',220,440,.8,.12,AU.rev));return;}setGem();pose='plant';
-    if(A.n<AE_CFG.rings.n&&t>.8+A.n*AE_CFG.rings.iv){A.n++;const c=v3(B.pos.x,PLAT_Y,B.pos.z);K.ring(c,{v:20,max:58,dmg:95,col:RB_COL.cy,gaps:gapsFor(c),gw:.45});rbBell(330+A.n*110,.14);sfx('whoosh',.3);
-     for(const q of K.pil)if(q.hp>0)setTimeout(()=>{if(B.active&&!CN.on&&q.hp>0&&K.alive)K.ring(v3(q.p.x,PLAT_Y,q.p.z),{v:16,max:26,dmg:70,col:RB_COL.go,gaps:gapsFor(q.p),gw:.5});},700);}
-    return t>.8+AE_CFG.rings.n*AE_CFG.rings.iv+.3;};return A;},
-  swoop(){const A={name:'VOO RASANTE',cd:1.1};let f=null,c=null,e=null,h=0,acc=0;const fe=[];
-   A.upd=(dt,t)=>{if(t<.7){pose='wind';setGem(...WG);go(B.pos.x,PLAT_Y+5,B.pos.z,12,dt);return;}setGem();const q=(t-.7)/1.15;
-    if(!f){f=B.pos.clone();const v=rbFlat(f),sd=v3(v.z,0,-v.x).multiplyScalar(Math.random()<.5?14:-14),D=Math.hypot(P.pos.x-f.x,P.pos.z-f.z);c=v3(P.pos.x+sd.x,PLAT_Y+3.4,P.pos.z+sd.z);e=rbIn(v3(f.x+v.x*(D+26),PLAT_Y+5,f.z+v.z*(D+26)),64);const i=.5;c.set((v3(P.pos.x,0,P.pos.z).x*2-f.x*.5-e.x*.5),PLAT_Y+2.6,(P.pos.z*2-f.z*.5-e.z*.5));sfx('whoosh',1.2);sfx('roar',1.5);}
-    if(q<1){pose='glide';const i=1-q,o=B.pos.clone();B.pos.set(0,0,0).addScaledVector(f,i*i).addScaledVector(c,2*i*q).addScaledVector(e,q*q);B.pos.y=Math.max(B.pos.y,PLAT_Y+2.6);B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(!h&&body(115,4.6))h=1;
-     acc+=B.pos.distanceTo(o);if(acc>3){acc=0;const w=Math.random()<.5?'wing_tip_L':'wing_tip_R',p=at(w).lerp(B.pos,.75);p.y=PLAT_Y+2.2;const g=mesh(new THREE.OctahedronGeometry(.45,0),rbMat(RB_COL.go,.9));g.scale.set(.5,2.4,.5);const G2=new THREE.Group();G2.add(g);G2.position.copy(p);const o2=K.grp(G2);o2.hit=0;o2.upd=d=>{G2.rotation.y+=d*3;if(o2.t>.8&&!o2.col){o2.col=1;dfColumn(v3(p.x,PLAT_Y,p.z),RB_COL.cy,1.5,12,.45);if(Math.random()<.4)rbBell(660,.06);if(!P.dead&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<2.1&&P.pos.y<PLAT_Y+12)hurtPlayer(90,p);o2.kill();}};}
-     return;}
-    B.vel.multiplyScalar(.9);pose='';return q>1.25;};return A;},
-  shards(){const A={name:'ESTILHAÇOS HARMÔNICOS',cd:1};const L=[];A.upd=(dt,t)=>{go(B.pos.x,PLAT_Y+8,B.pos.z,10,dt);if(t<.7){pose='fwd';setGem(...WG);return;}setGem();
-    if(!L.length){const o=at('mouth').lerp(at('chest_gem'),.5),v=rbFlat(B.pos);for(let k=0;k<5;k++){const g=new THREE.Group(),m=mesh(new THREE.OctahedronGeometry(.7,0),rbMat(RB_COL.cy,.95));m.scale.set(.6,.6,2.2);g.add(m);g.position.copy(k<2?at('wing_tip_R'):k>2?at('wing_tip_L'):o);const d=v.clone().applyAxisAngle(UP,(k-2)*.34);const q=K.grp(g);q.v=d.clone().multiplyScalar(26);q.upd=dd=>{const T=q.t;if(T<.75){g.position.addScaledVector(q.v,dd);g.position.y=lerp(g.position.y,PLAT_Y+2,Math.min(1,dd*3));}else if(T<1.25){g.position.x+=rnd(-.05,.05);g.position.z+=rnd(-.05,.05);g.lookAt(pChest(tmpC));}else{if(!q.re){q.re=1;q.v.subVectors(pChest(tmpC),g.position).normalize().multiplyScalar(44);sfx('zap');}g.position.addScaledVector(q.v,dd);}
-       if(q.v.lengthSq()>0&&(T<.75||T>1.25))g.lookAt(tmpA.copy(g.position).add(q.v));emit(g.position.x,g.position.y,g.position.z,0,0,0,RB_COL.cy,.5,.3);if(!P.dead&&g.position.distanceTo(pChest(tmpC))<1.3){const r=hurtPlayer(85,g.position);if(r!=='dodge'){q.kill();return;}}if(T>3||g.position.y<PLAT_Y-.5)q.kill();};L.push(q);}sfx('slash');sfx('chime');}
-    return t>2.4;};return A;},
-  breath(){const A={name:'SOPRO DE FREQUÊNCIA ÁURICA',cd:1.3};let a0=0,s=1,tk=0,cone=null;A.kill=()=>{if(cone)cone.kill();cone=null;};
-   A.upd=(dt,t)=>{pose='breath';if(t<.9){setGem('head_gem');go(B.pos.x,PLAT_Y+FL+1.5,B.pos.z,18,dt);const m=at('mouth'),h=at('head_gem');emit(lerp(h.x,m.x,Math.random()),lerp(h.y,m.y,Math.random()),lerp(h.z,m.z,Math.random()),0,0,0,RB_COL.go,.7,.2);const v=rbFlat(B.pos);a0=Math.atan2(v.x,v.z);return;}setGem();B.vel.multiplyScalar(.9);
+  // AE-01
+  diap(){const A={name:'RESSONÂNCIA DE DIAPASÃO DUPLA',cd:.9,n:0};const R=AE_CFG.rings;A.upd=(dt,t)=>{pose='plant';if(t<.7){setGem('chest_gem');const v=rbFlat(B.pos);go(P.pos.x-v.x*14,PLAT_Y+FL,P.pos.z-v.z*14,AE_CFG.move,dt,6);A.ev(.05,'a',()=>tone('sine',220,440,.8,.12,AU.rev));return;}setGem();
+    if(A.n<R.n&&t>.7+A.n*R.iv){A.n++;const c=v3(B.pos.x,PLAT_Y,B.pos.z);K.ring(c,{v:22,max:60,dmg:95,col:RB_COL.cy,gaps:gapsFor(c),gw:.38,spin:(A.n%2?1:-1)*R.spin});rbBell(330+A.n*110,.14);sfx('whoosh',.3);
+     for(const w of ['wing_tip_L','wing_tip_R'])aimedFan(at(w),B.phase>1?5:3,.2,32,{col:RB_COL.cy,dmg:60,r:.4},true);
+     if(A.n===1)echo();}
+    return t>.7+R.n*R.iv+.3;};return A;},
+  // AE-02
+  swoop(){const A={name:'RASANTE CRUZADO & GRADE DE PENAS',cd:.85};let pass=-1,f=null,e=null,ax=null,t0=0,h=0,acc=0;const fe=[],D=.62;
+   function feather(p,a){const g=new THREE.Group(),m=mesh(new THREE.OctahedronGeometry(.45,0),rbMat(RB_COL.go,.9));m.scale.set(.5,2.4,.5);g.add(m);g.position.set(p.x,PLAT_Y+2.2,p.z);const q=K.grp(g);q.ax=a.clone();q.upd=d=>{g.rotation.y+=d*3;m.material.opacity=.6+.3*Math.sin(q.t*20);};fe.push(q);}
+   function detonate(){sfx('boom',.6);rbBell(880,.12);for(const q of fe){if(!q.g)continue;const p=q.g.position.clone(),n=v3(-q.ax.z,0,q.ax.x);dfColumn(v3(p.x,PLAT_Y,p.z),RB_COL.cy,1.2,10,.4);for(const s of [-1,1])bullet(p.x,PLAT_Y+1.6,p.z,n.x*s*17,0,n.z*s*17,{col:s>0?RB_COL.cy:RB_COL.go,dmg:75,r:.5,life:3});if(!P.dead&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<2&&P.pos.y<PLAT_Y+10)hurtPlayer(90,p);q.kill();}fe.length=0;}
+   A.upd=(dt,t)=>{if(t<.65){pose='wind';setGem(...WG);go(B.pos.x,PLAT_Y+5,B.pos.z,12,dt);return;}setGem();
+    if(pass<0||(pass<1&&t-t0>D)){pass++;t0=t;h=0;acc=0;const c=v3(P.pos.x,0,P.pos.z);ax=pass===0?rbFlat(B.pos):v3(-ax.z,0,ax.x);// a 2ª passada é perpendicular: um X sobre o jogador
+     e=rbIn(v3(c.x+ax.x*40,PLAT_Y+3,c.z+ax.z*40),66);if(pass===0){f=B.pos.clone();f.y=PLAT_Y+3;}else{f=rbIn(v3(c.x-ax.x*40,PLAT_Y+3,c.z-ax.z*40),66);burst(B.pos,RB_COL.cy,30,12,.5,.6);B.pos.copy(f);burst(f,RB_COL.go,30,12,.5,.6);}sfx('whoosh',1.2);sfx('roar',1.5);}
+    const q=(t-t0)/D;
+    if(q<1){pose='glide';const o=B.pos.clone();B.pos.lerpVectors(f,e,easeIO(q));B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(!h&&body(115,4.6))h=1;
+     acc+=B.pos.distanceTo(o);if(acc>3.6){acc=0;feather(B.pos,ax);}return;}
+    B.vel.multiplyScalar(.9);pose='';if(pass<1)return;
+    if(!A.det){if(t-t0-D>=.65){A.det=1;detonate();}return;}
+    return t-t0-D>1.1;};return A;},
+  // AE-03
+  shards(){const A={name:'CONSTELAÇÃO DE ESTILHAÇOS',cd:.85};let c=null,nv=0;const p2=B.phase>1;A.upd=(dt,t)=>{const v=rbFlat(B.pos);go(P.pos.x-v.x*20,PLAT_Y+8,P.pos.z-v.z*20,AE_CFG.move*.6,dt);if(t<.65){pose='fwd';setGem(...WG);return;}setGem();
+    if(nv<(p2?2:1)&&t>=.65+nv*.95){nv++;const c=pChest(new V3());const N=9,R=9,a0=Math.random()*6.283;sfx('slash');sfx('chime');
+     for(let k=0;k<N;k++){const src=at(k%2?'wing_tip_L':'wing_tip_R'),g=new THREE.Group(),m=mesh(new THREE.OctahedronGeometry(.7,0),rbMat(RB_COL.cy,.95));m.scale.set(.6,.6,2.2);g.add(m);g.position.copy(src);
+      const q=K.grp(g),a=a0+k/N*6.283,from=src.clone(),bow=k%2?v3(0,7,0):v3(0,2,0);let ang=a,z=0;
+      q.upd=dd=>{const T=q.t;
+       if(T<.55){const u=easeO(T/.55);g.position.lerpVectors(from,tmpA.set(c.x+Math.cos(a)*R,c.y,c.z+Math.sin(a)*R),u).addScaledVector(bow,Math.sin(u*Math.PI));} // dois arcos sobrepostos
+       else if(T<1){ang=a+(T-.55)*2.6;g.position.set(c.x+Math.cos(ang)*R,c.y,c.z+Math.sin(ang)*R);g.lookAt(c);} // param no ar ao redor e giram em bloco
+       else{if(!z){z=1;if(k===0)sfx('zap');}const rr=R-(T-1)*15;ang+=dd*(2.6+(R-rr)*.35);g.position.set(c.x+Math.cos(ang)*rr,c.y,c.z+Math.sin(ang)*rr);g.lookAt(c);if(rr<=.3){burst(g.position,RB_COL.cy,8,6,.3,.4);q.kill();return;}} // espiral fechada
+       emit(g.position.x,g.position.y,g.position.z,0,0,0,RB_COL.cy,.5,.3);
+       if(!P.dead&&g.position.distanceTo(pChest(tmpC))<1.35){const r=hurtPlayer(85,g.position);if(r!=='dodge'){q.kill();return;}}};}}
+    return t>(p2?3.45:2.5);};return A;},
+  // AE-04
+  breath(){const A={name:'SOPRO DE FREQUÊNCIA & ONDAS DE CHOQUE',cd:.95};let a0=0,s=1,tk=0,cone=null;A.kill=()=>{if(cone)cone.kill();cone=null;};
+   A.upd=(dt,t)=>{pose='breath';if(t<.8){setGem('head_gem');go(B.pos.x,PLAT_Y+FL+1.5,B.pos.z,18,dt);const m=at('mouth'),h=at('head_gem');emit(lerp(h.x,m.x,Math.random()),lerp(h.y,m.y,Math.random()),lerp(h.z,m.z,Math.random()),0,0,0,RB_COL.go,.7,.2);const v=rbFlat(B.pos);a0=Math.atan2(v.x,v.z);return;}setGem();B.vel.multiplyScalar(.9);
     if(!cone){s=Math.random()<.5?1:-1;const g=new THREE.ConeGeometry(1,1,24,1,true);g.translate(0,-.5,0);g.rotateX(-Math.PI/2);cone=K.mesh(g,RB_COL.go,.28);sfx('roar',1.4);}
-    const u=(t-.9)/1.5,a=a0+s*lerp(-1.05,1.05,u),m=at('mouth'),D=34,e=v3(m.x+Math.sin(a)*D,PLAT_Y,m.z+Math.cos(a)*D);B.lookA=a;
+    // 3 ondas de choque crescentes pelo chão, uma a cada batida de asa
+    for(let i=0;i<(B.phase>1?6:3);i++)A.ev(.85+i*.5,'w'+i,()=>{shockRing(v3(B.pos.x,PLAT_Y,B.pos.z),40+i*10,20+i*5,90,i%2?RB_COL.cy:RB_COL.go);sfx('whoosh',.7+i*.2);});
+    const u=(t-.8)/1.6,a=a0+s*lerp(-1.05,1.05,u<=1?u:2-u),m=at('mouth'),D=34,e=v3(m.x+Math.sin(a)*D,PLAT_Y,m.z+Math.cos(a)*D);B.lookA=a;
     if(cone.m){cone.m.position.copy(m);cone.m.lookAt(e);const L=m.distanceTo(e);cone.m.scale.set(7,7,L);cone.m.material.opacity=.2+.1*Math.random();}
     for(let k=0;k<5;k++){const r=Math.random();emit(lerp(m.x,e.x,r)+rnd(-5,5)*r,lerp(m.y,e.y,r)+rnd(-1,2)*r,lerp(m.z,e.z,r)+rnd(-5,5)*r,Math.sin(a)*14,rnd(0,3),Math.cos(a)*14,k%2?RB_COL.go:RB_COL.cy,.7,.4);}
-    tk-=dt;const dx=P.pos.x-m.x,dz=P.pos.z-m.z,d=Math.hypot(dx,dz);if(tk<=0&&!P.dead&&d<D&&d>1.5&&P.pos.y<PLAT_Y+4+(1-d/D)*4&&Math.abs(wrapA(Math.atan2(dx,dz)-a))<.21){tk=.45;hurtPlayer(80,m);}
-    if(u>=1){A.kill();B.lookA=undefined;return true;}};return A;},
-  dive(){const A={name:'MERGULHO SÔNICO EM CRUZ',cd:1.2};let f=null,to=null;A.upd=(dt,t)=>{if(t<.8){pose='wind';setGem('chest_gem','head_gem');go(B.pos.x,PLAT_Y+15,B.pos.z,36,dt,5);const c=pChest(new V3());if(Math.random()<.5)emit(c.x+rnd(-2,2),c.y,c.z+rnd(-2,2),0,2,0,RB_COL.go,.6,.4);return;}setGem();
-    if(!f){f=B.pos.clone();to=rbIn(v3(P.pos.x,PLAT_Y+3,P.pos.z),64);sfx('whoosh',1);}const u=(t-.8)/.32;if(u<1){pose='glide';const o=B.pos.clone();B.pos.lerpVectors(f,to,easeI(u));B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(!A.h&&body(125,4.4))A.h=1;return;}
-    A.ev(1.12,'i',()=>{B.vel.set(0,0,0);sfx('boom',.9);shake=1.1;breakTiles(v3(to.x,PLAT_Y,to.z),3,6);const p=v3(to.x,PLAT_Y,to.z);ringFx(p.clone().add(v3(0,.4,0)),RB_COL.go,12,.4,false);for(let k=0;k<4;k++){const a=k*1.571+.785,d=v3(Math.sin(a),0,Math.cos(a)),g=new THREE.Group(),m=new THREE.Mesh(awArc,rbMat(k%2?RB_COL.cy:RB_COL.go,.85));g.add(m);g.position.copy(p);g.rotation.y=a;const q=K.grp(g);let h=0;q.upd=dd=>{g.position.addScaledVector(d,30*dd);m.material.opacity=.85*clamp((1.5-q.t)*2,0,1);const r=tmpA.subVectors(P.pos,g.position),al=r.dot(d),sd=r.x*d.z-r.z*d.x;if(!h&&!P.dead&&Math.abs(al)<1.1&&Math.abs(sd)<2.3&&P.pos.y<PLAT_Y+2.2){h=1;hurtPlayer(100,g.position);}if(q.t>1.5)q.kill();};}});
-    A.ev(1.3,'s',()=>{if(Math.hypot(P.pos.x-B.pos.x,P.pos.z-B.pos.z)<7.5&&P.pos.y<PLAT_Y+6){A.spin=1;sfx('slash');}});if(A.spin&&t<1.75){pose='spin';sg+=dt*14;const r=at('chest_gem');A.ev(1.48,'sp',()=>{K.ring(v3(B.pos.x,PLAT_Y,B.pos.z),{r:2,v:26,max:8.5,dmg:90,col:RB_COL.cy,h:3});});}
-    if(t>2){sg=0;return true;}};return A;}};
- function trans(){K.cancel();clearBullets();gemOn=[];K.tr=.001;B.stunT=0;K.dz=0;setState(B,'idle',2);}
+    tk-=dt;const dx=P.pos.x-m.x,dz=P.pos.z-m.z,d=Math.hypot(dx,dz);if(tk<=0&&!P.dead&&d<D&&d>1.5&&P.pos.y<PLAT_Y+4+(1-d/D)*4&&Math.abs(wrapA(Math.atan2(dx,dz)-a))<.21){tk=.45;hurtPlayer(85,m);}
+    if(u>=(B.phase>1?2:1)){A.kill();B.lookA=undefined;return true;}};return A;},
+  // AE-05
+  waltz(){const A={name:'VALSA DAS GARRAS CELESTIAIS',cd:.85};const side=Math.random()<.5?1:-1;
+   const tp=s=>{const v=rbFlat(B.pos),n=v3(-v.z,0,v.x).multiplyScalar(s*7.5);burst(B.pos,RB_COL.cy,26,10,.4,.6);B.pos.copy(rbIn(v3(P.pos.x+n.x,PLAT_Y+FL,P.pos.z+n.z),64));B.vel.set(0,0,0);burst(B.pos,RB_COL.go,26,10,.4,.6);B.lookA=Math.atan2(P.pos.x-B.pos.x,P.pos.z-B.pos.z);sfx('whoosh',1.6);};
+   const slash=()=>{const p=B.pos.clone(),v=rbFlat(p),a=Math.atan2(v.x,v.z);B.lookA=a;const g=new THREE.Group(),m=new THREE.Mesh(awArc,rbMat(RB_COL.cy,.9));m.scale.setScalar(2.4);g.add(m);g.position.set(p.x,PLAT_Y+1.6,p.z);g.rotation.y=a;const q=K.grp(g);q.upd=()=>{m.material.opacity=.9*Math.max(0,1-q.t/.3);if(q.t>.3)q.kill();};sfx('slash');
+    if(!P.dead&&Math.hypot(P.pos.x-p.x,P.pos.z-p.z)<9.5&&Math.abs(P.pos.y-PLAT_Y)<5)hurtPlayer(110,p);};
+   A.kill=()=>{sg=0;B.lookA=undefined;};
+   A.upd=(dt,t)=>{if(t<.6){pose='wind';setGem(...WG);go(B.pos.x,PLAT_Y+FL+1,B.pos.z,10,dt);return;}setGem();
+    A.ev(.6,'t1',()=>tp(side));A.ev(.88,'s1',slash);A.ev(1.1,'t2',()=>tp(-side));A.ev(1.38,'s2',slash);
+    A.ev(1.5,'l',()=>{A.lv=rbFlat(B.pos).multiplyScalar(40);sfx('whoosh',1.3);});if(A.lv&&t<1.7){B.pos.addScaledVector(A.lv,dt);rbIn(B.pos,64);B.vel.copy(A.lv);pose='glide';}A.ev(1.7,'s3',slash);
+    if(t>1.85&&t<2.3){pose='spin';sg+=dt*16;A.ev(2.05,'w',()=>{aimedFan(B.focus(new V3()),7,.2,30,{col:RB_COL.wh,dmg:85,r:.65},true);sfx('whoosh',1);});}
+    if(t>2.45){A.kill();return true;}};return A;},
+  // AE-06
+  dive(){const A={name:'MERGULHO SÔNICO EM CRUZ',cd:.9};let f=null,to=null;A.upd=(dt,t)=>{if(t<.7){pose='wind';setGem('chest_gem','head_gem');go(B.pos.x,PLAT_Y+13+FL,B.pos.z,36,dt,5);const c=pChest(new V3());if(Math.random()<.5)emit(c.x+rnd(-2,2),c.y,c.z+rnd(-2,2),0,2,0,RB_COL.go,.6,.4);return;}setGem();
+    if(!f){f=B.pos.clone();to=rbIn(v3(P.pos.x,PLAT_Y+3,P.pos.z),64);sfx('whoosh',1);}const u=(t-.7)/.32;if(u<1){pose='glide';const o=B.pos.clone();B.pos.lerpVectors(f,to,easeI(u));B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(!A.h&&body(125,4.4))A.h=1;return;}
+    A.ev(1.02,'i',()=>{B.vel.set(0,0,0);sfx('boom',.9);shake=1.1;breakTiles(v3(to.x,PLAT_Y,to.z),3,6);echo();const p=v3(to.x,PLAT_Y,to.z);ringFx(p.clone().add(v3(0,.4,0)),RB_COL.go,12,.4,false);for(let k=0;k<4;k++){const a=k*1.571+.785,d=v3(Math.sin(a),0,Math.cos(a)),g=new THREE.Group(),m=new THREE.Mesh(awArc,rbMat(k%2?RB_COL.cy:RB_COL.go,.85));m.scale.set(1.6,1,1.6);g.add(m);g.position.copy(p);g.rotation.y=a;const q=K.grp(g);let h=0;q.upd=dd=>{g.position.addScaledVector(d,30*dd);m.material.opacity=.85*clamp((1.6-q.t)*2,0,1);const r=tmpA.subVectors(P.pos,g.position),al=r.dot(d),sd=r.x*d.z-r.z*d.x;if(!h&&!P.dead&&Math.abs(al)<1.1&&Math.abs(sd)<3.6&&P.pos.y<PLAT_Y+2.2){h=1;hurtPlayer(100,g.position);}if(q.t>1.6)q.kill();};}});
+    A.ev(1.2,'s',()=>{if(Math.hypot(P.pos.x-B.pos.x,P.pos.z-B.pos.z)<9&&P.pos.y<PLAT_Y+6){A.spin=1;sfx('slash');}});if(A.spin&&t<1.65){pose='spin';sg+=dt*14;A.ev(1.38,'sp',()=>{K.ring(v3(B.pos.x,PLAT_Y,B.pos.z),{r:2,v:26,max:10,dmg:90,col:RB_COL.cy,h:3});});}
+    if(t>1.9){sg=0;if(B.phase>1&&!A.second){const n=ATK.dive();n.name='';n.second=1;K.start(n);}return true;}};return A;},
+  // AE-07
+  prison(){const A={name:'PRISÃO ACÚSTICA TRIANGULAR',cd:.9};const E=[];let c=null,a0=0,links=[];
+   A.kill=()=>{links.forEach(l=>{if(K.fx.includes(l))l.kill();});E.forEach(b=>{if(K.fx.includes(b))b.kill();});links=[];E.length=0;};
+   A.upd=(dt,t)=>{go(B.pos.x,PLAT_Y+9,B.pos.z,10,dt);
+    if(t<.75){pose='spread';setGem(...WG);if(!links.length)for(const q of K.pil)if(q.hp>0)links.push(Object.assign(K.beam(RB_COL.go,.12),{q,w:WG[links.length%4]}));for(const l of links)l.set(at(l.w),v3(l.q.p.x,PLAT_Y+9,l.q.p.z),true);return;}
+    if(links.length){links.forEach(l=>l.kill());links=[];}setGem();
+    if(!c){c=v3(P.pos.x,PLAT_Y+1.5,P.pos.z);a0=Math.random()*6.283;for(let k=0;k<3;k++)E.push(K.beam(RB_COL.go,.35));sfx('zap');rbBell(440,.14);}
+    const u=clamp((t-.75)/2.2,0,1),r=lerp(30,4,u),ang=a0+u*1.6,V=[0,1,2].map(k=>v3(c.x+Math.cos(ang+k*2.094)*r,c.y,c.z+Math.sin(ang+k*2.094)*r));
+    E.forEach((b,k)=>b.set(V[k],V[(k+1)%3],false));A.tk=(A.tk||0)-dt;if(A.tk<=0){A.tk=.25;E.forEach(b=>b.hit(90));}
+    A.ft=(A.ft||0)-dt;if(A.ft<=0&&u<1){A.ft=.42;aimedFan(at('mouth'),3,.12,34,{col:RB_COL.cy,dmg:70,r:.45},true);sfx('zap',.4);}
+    if(u>=1){A.kill();return true;}};return A;},
+  // AE-08
+  vortex(){const A={name:'TURBILHÃO DE PENAS & VÓRTICE ÁURICO',cd:.85,n:0};let c=null,g=null;
+   A.upd=(dt,t)=>{go(c?c.x:B.pos.x,PLAT_Y+10,c?c.z:B.pos.z,14,dt);
+    if(t<.7){pose='wind';setGem('wing_gem_R1','wing_gem_L1');A.ev(.1,'w',()=>sfx('whoosh',.8));A.ev(.45,'w2',()=>sfx('whoosh',1.1));return;}setGem();pose='spread';
+    if(!c){c=v3(B.pos.x,PLAT_Y+3,B.pos.z);const gr=new THREE.Group();for(let k=0;k<4;k++){const m=new THREE.Mesh(new THREE.TorusGeometry(3+k*2.2,.09,5,48),rbMat(k%2?RB_COL.cy:RB_COL.go,.7));m.rotation.x=Math.PI/2;gr.add(m);}gr.position.set(c.x,PLAT_Y+.5,c.z);g=K.grp(gr);g.upd=d=>{gr.children.forEach((m,k)=>m.rotation.z+=d*(k%2?-2:2.5));};sfx('portal');}
+    const q=t-.7;
+    if(q<3){const v=tmpA.set(c.x-P.pos.x,0,c.z-P.pos.z),d=v.length();if(d>2&&d<60)P.vel.addScaledVector(v.normalize(),20*dt);if(P.pos.y>PLAT_Y+.6)P.vel.y+=Math.sin(B.t*5)*14*dt;}// corrente instável
+    A.rt=(A.rt||0)-dt;if(q<2.6&&A.rt<=0){A.rt=.12;A.n++;for(let s=0;s<3;s++){const a=A.n*.32+s*2.094;bullet(c.x+Math.cos(a)*2,PLAT_Y+1.6,c.z+Math.sin(a)*2,Math.cos(a)*7,0,Math.sin(a)*7,{col:A.n%2?RB_COL.go:RB_COL.cy,dmg:65,r:.5,acc:.9,spin:.5,life:5});}}
+    A.fr=(A.fr||0)-dt;if(q<2.8&&A.fr<=0){A.fr=.22;const x=P.pos.x+rnd(-7,7),z=P.pos.z+rnd(-7,7);bullet(x,P.pos.y+16,z,0,-36,0,{col:RB_COL.go,dmg:60,r:.5,delay:.4,life:2});}
+    if(q>3.2){if(g&&g.g)g.kill();return true;}};return A;},
+  // SUPREMO: Cânone do Zênite
+  canon(mul){mul=mul||1;const U=AE_CFG.canon,A={name:mul>1?'ÚLTIMO ACORDE — CÂNONE DO ZÊNITE':'RÉQUIEM DA SINFONIA ÁURICA — CÂNONE DO ZÊNITE',cd:mul>1?.2:1.1};let core=null,hal=null,orb=null,links=[],tp=null,wv=0,tk=0,rf=0;
+   const kill=()=>{for(const o of [core,hal,orb,...links])if(o&&K.fx.includes(o))o.kill();core=hal=orb=null;links=[];B.lookA=undefined;};A.kill=kill;
+   A.upd=(dt,t)=>{const m=at('mouth');
+    if(t<U.wind){pose='spread';setGem(...GM);go(0,PLAT_Y+14,-34,30,dt,4);B.lookA=Math.atan2(P.pos.x-B.pos.x,P.pos.z-B.pos.z);const k=t/U.wind,oc=at('chest_gem').lerp(m,.5);
+     if(!orb){orb=K.mesh(ballGeo,RB_COL.wh,.85);tone('sawtooth',55,55,2,.14,AU.rev);tone('sine',110,110,2,.12,AU.rev);tone('sine',165,165,2,.08,AU.rev);
+      for(const q of K.pil)if(q.hp>0)links.push(Object.assign(K.beam(RB_COL.go,.15),{src:v3(q.p.x,PLAT_Y+9,q.p.z)}));for(const g of GM)if(g!=='chest_gem')links.push(Object.assign(K.beam(RB_COL.cy,.08),{gem:g}));}
+     if(orb.m){orb.m.position.copy(oc);orb.m.scale.setScalar(.5+k*3.2+Math.sin(t*30)*.15);}
+     for(const l of links)l.set(l.src||at(l.gem),oc,true);
+     rf-=dt;if(rf<=0){rf=.15;ringFx(oc.clone(),k>.5?RB_COL.go:RB_COL.cy,6+k*8,.3,true);}
+     return;}
+    if(orb){for(const o of [orb,...links])if(K.fx.includes(o))o.kill();orb=null;links=[];setGem();}
+    const q=t-U.wind;
+    if(!core){hal=K.beam(RB_COL.cy,U.w);core=K.beam(RB_COL.wh,U.w*.5);const pc=pChest(new V3()),sd=v3(-(pc.z-m.z),0,pc.x-m.x).normalize().multiplyScalar(22*(Math.random()<.5?1:-1));tp=pc.add(sd);shake=1.2;flash(.35,.4);sfx('boom',.7);sfx('roar',1);}
+    // o ponto de mira persegue o jogador mais devagar que ele (correndo/voando dá para fugir; parado, ele alcança)
+    const pc=pChest(new V3()),tv=pc.clone().sub(tp),tl=tv.length(),vs=Math.max(U.minChase*mul,P.vel.length()*(mul>1?U.chaseT:U.chase));if(tl>1e-3)tp.addScaledVector(tv,Math.min(1,vs*dt/tl));
+    const d=tp.clone().sub(m).normalize(),e=m.clone().addScaledVector(d,150);B.lookA=Math.atan2(d.x,d.z);hal.set(m,e,false);core.set(m,e,false);
+    tk-=dt;if(tk<=0&&!P.dead&&pointSegDist(pChest(tmpC),m,e)<U.w*.65+.55){tk=.3;hurtPlayer(U.dmg,m);}
+    const n1=v3(-d.z,0,d.x).normalize(),n2=n1.clone().cross(d);for(let k=0;k<6;k++){const s=Math.random()*90,ph=s*.35-t*14+(k%2)*Math.PI,p=m.clone().addScaledVector(d,s).addScaledVector(n1,Math.cos(ph)*U.w*.9).addScaledVector(n2,Math.sin(ph)*U.w*.9);emit(p.x,p.y,p.z,0,0,0,k%2?RB_COL.cy:RB_COL.go,.8,.25);}// dupla hélice
+    wv-=dt;if(wv<=0){wv=U.wave/mul;A.wn=(A.wn||0)+1;const o=at(A.wn%2?'wing_tip_R':'wing_tip_L');ringShot(o,U.waveN,22,{col:A.wn%2?RB_COL.cy:RB_COL.go,dmg:70,r:.55},A.wn*.13,(P.pos.y+1.2-o.y)/1.5);rbBell(523*(1+(A.wn%4)*.25),.08);}
+    if(q>U.beam){kill();return true;}};return A;}};
+ function crack(){toast('RESSONÂNCIA CRÍTICA — CRESCENDO FINAL',2.2);shake=1;sfx('boom',.6);tone('sawtooth',1760,880,.6,.1,AU.rev);GM.forEach(g=>{const p=at(g);burst(p,RB_COL.cy,20,10,.4,.6);burst(p,COL.gold,14,8,.4,.6);});}
+ function trans(){K.cancel();clearBullets();gemOn=[];K.tr=.001;B.stunT=0;K.dz=0;sg=0;B.lookA=undefined;setState(B,'idle',2);}
  B.phases=[{at:AE_CFG.phase2,fn:trans}];B.absorb=()=>!!K.tr;
- B.chips=()=>{const c=[rbPh(B)];if(K.tr)c.push(['SINFONIA SOBERANA','#fde047']);if(K.dz>0)c.push(['DISSONÂNCIA +20%','#2dd4bf']);if(gemOn.length)c.push(['GEMA EXPOSTA','#22d3ee']);const n=K.pil.filter(q=>q.hp>0).length;if(B.phase>1&&!K.tr)c.push([n?'PILARES DE ECO '+n+'/2':'PILARES EM '+Math.ceil(K.pilT)+' s','#fbbf24']);return c;};
- B.reset=()=>{K.cancel();K.alive=1;K.tr=0;K.t1=0;gemOn=[];sg=0;K.dz=0;clearPil();B.shieldOn=false;B.lookA=undefined;pose='';B.pos.set(0,PLAT_Y+9,-30);B.vel.set(0,0,0);setState(B,'idle',2);if(B.hp<=B.maxHp*.5+1&&B.phase>1)pillars();};
+ B.chips=()=>{const c=[rbPh(B)],h=hk();if(K.tr)c.push(['SINFONIA SOBERANA','#fde047']);if(B.phase>1&&h<=AE_CFG.term)c.push(['ÚLTIMO ACORDE · GEMA DO PEITO +50%','#f87171']);else if(B.phase>1&&h<=AE_CFG.crit)c.push(['CRESCENDO FINAL','#f87171']);if(K.dz>0)c.push(['DISSONÂNCIA +25%','#2dd4bf']);if(live().length)c.push(['GEMA EXPOSTA','#22d3ee']);const n=K.pil.filter(q=>q.hp>0).length;if(B.phase>1&&!K.tr)c.push([n?'PILARES DE ECO '+n+'/3':'PILARES EM '+Math.ceil(K.pilT)+' s','#fbbf24']);return c;};
+ B.reset=()=>{K.cancel();K.alive=1;K.tr=0;K.t1=0;K.ult=0;K.crit=0;K.cc=0;K.ci=0;K.pr=0;K.pw=0;K.lg=null;gemOn=[];sg=0;K.dz=0;clearPil();B.shieldOn=false;B.lookA=undefined;pose='';B.pos.set(0,PLAT_Y+9,-30);B.vel.set(0,0,0);setState(B,'idle',2);if(B.hp<=B.maxHp*.5+1&&B.phase>1)pillars();};
  B.cleanup=()=>{K.cancel();K.alive=0;gemOn=[];clearPil();K.tr=0;B.lookA=undefined;};
- B.ai=dt=>{B.st+=dt;K.vw-=dt;K.dz=Math.max(0,(K.dz||0)-dt);K.alive=1;K.tick(dt);pilTick(dt);pose='';
-  if(K.tr){const t=K.tr+=dt;pose='spread';go(0,PLAT_Y+8,-2,44,dt,5);if(t>.35&&!K.t1){K.t1=1;gemOn=GM.slice();rbPush(B.pos,24);for(const k of ['wing_tip_R','wing_tip_L'])ringFx(at(k),RB_COL.wh,24,.6,true);sfx('whoosh',1.2);sfx('roar',1.1);shake=1;}if(t>.9&&K.t1===1){K.t1=2;pillars();}if(t>=1.5){K.tr=0;K.t1=0;gemOn=[];setState(B,'idle',.7);toast('SINFONIA SOBERANA<small>FASE 2 · destrua os Pilares de Eco (3 golpes cada)</small>',2.2);}return;}
-  if(K.cur){const A=K.cur;A.t+=dt;if(A.upd(dt,A.t)&&K.cur===A)K.end();return;}
-  B.cd-=dt;B.ang+=dt*(B.phase>1?.36:.27);const R=24+Math.sin(B.t*.4)*5;go(Math.sin(B.ang)*R,PLAT_Y+7+Math.sin(B.t*.6)*1.8,Math.cos(B.ang)*R,18,dt,2);
-  if(B.cd<=0){const L=['diap','swoop','shards','breath'];if(B.phase>1)L.push('dive');K.start(ATK[K.pick(L)]());}};
+ B.ai=dt=>{const h=hk(),p2=B.phase>1,crit=p2&&h<=AE_CFG.crit;dt*=crit?AE_CFG.spd.crit:p2?AE_CFG.spd.p2:AE_CFG.spd.p1;
+  B.st+=dt;K.vw-=dt;K.pw=Math.max(0,(K.pw||0)-dt);K.dz=Math.max(0,(K.dz||0)-dt);K.alive=1;K.tick(dt);pilTick(dt);pose='';
+  if(K.tr){const t=K.tr+=dt;pose='spread';go(0,PLAT_Y+8,-2,44,dt,5);if(t>.35&&!K.t1){K.t1=1;gemOn=GM.slice();rbPush(B.pos,24);for(const k of ['wing_tip_R','wing_tip_L'])ringFx(at(k),RB_COL.wh,24,.6,true);sfx('whoosh',1.2);sfx('roar',1.1);shake=1;}if(t>1.1&&K.t1===1){K.t1=2;pillars();}if(t>=AE_CFG.tr){K.tr=0;K.t1=0;gemOn=[];setState(B,'idle',.7);toast('SINFONIA SOBERANA<small>FASE 2 · destrua os 3 Pilares de Eco (4 golpes cada)</small>',2.2);}return;}
+  // Crescendo Final: anel passivo de 6 notas pela gema do peito
+  if(crit){if(!K.crit){K.crit=1;crack();}K.pr-=dt;if(K.pr<=0){K.pr=AE_CFG.passive.iv;const o=at('chest_gem');ringShot(o,AE_CFG.passive.n,18,{col:RB_COL.cy,dmg:60,r:.5},Math.random()*6.283,(P.pos.y+1.2-o.y)/1.5);rbBell(1047,.06);}
+   if(Math.random()<dt*6){const p=at(GM[Math.random()*6|0]);emit(p.x,p.y,p.z,rnd(-6,6),rnd(-2,6),rnd(-6,6),Math.random()<.5?RB_COL.cy:RB_COL.go,.6,.3);}}
+  if(K.cur){const A=K.cur;A.t+=dt;if(A.upd(dt,A.t)&&K.cur===A){K.end(crit?AE_CFG.cd.crit:A.cd);K.pw=AE_CFG.punish;}return;}
+  B.cd-=dt;B.ang+=dt*(p2?.95:.75);const R=16+Math.sin(B.t*.7)*4;rbIn(tmpD.set(P.pos.x+Math.sin(B.ang)*R,0,P.pos.z+Math.cos(B.ang)*R),60);go(tmpD.x,PLAT_Y+7+Math.sin(B.t*.6)*1.8,tmpD.z,AE_CFG.move,dt,5);
+  if(B.cd<=0){
+   if(p2&&h<=AE_CFG.term){K.start(ATK.canon(AE_CFG.canon.termMul));return;}           // Último Acorde: cânone em loop, 30% mais rápido
+   if(p2&&!K.ult&&h<=AE_CFG.ult){K.ult=1;K.start(ATK.canon(1));return;}               // garantido aos 35%
+   if(crit&&!K.cc){K.cc=1;K.start(ATK.canon(1));return;}                               // e de novo ao entrar nos 15%
+   if(crit){const C=['waltz','swoop','dive'];K.start(ATK[C[(K.ci++)%3]]());return;}     // AE-05 → AE-02 → AE-06 sem pausa
+   const L=p2?['diap','swoop','shards','breath','waltz','dive','prison','vortex']:['diap','swoop','shards','breath','waltz'];if(p2&&K.ult)L.push('canon');K.start(ATK[K.pick(L)]());}};
  const wrapAnim=a=>(dt,b)=>{const s=B.state,st=B.st,sh=B.shieldOn;if(pose==='glide'){B.state='sweep';B.st=.5;}else if(pose==='breath'){B.state='breath';}B.shieldOn=false;try{a(dt,b);}finally{B.state=s;B.st=st;}
    B.shield.visible=false;if(B.lookA!==undefined){B.yaw+=wrapA(B.lookA-B.yaw)*Math.min(1,dt*6);B.root.rotation.y=B.yaw;}if(sg)B.root.rotation.y=B.yaw+sg;
    const M=B.aeM;if(!M)return;const k=Math.min(1,dt*6);spread=lerp(spread,pose==='plant'||pose==='spread'?1:0,k);kd=lerp(kd,pose==='wind'?1:pose==='fwd'?-1:0,k);
@@ -250,23 +348,36 @@ MAKERS[3]=(mk=>function(){const B=mk(),K=rbKit(B);let ready=false,pose='',gemOn=
    if(pose==='plant')M.G.torso.rotation.z=lerp(M.G.torso.rotation.z,.28,.8);if(fold>0){const z=M.G.wingL.position.z>=0?1:-1;wl.x=lerp(wl.x,z*.95,fold);wr.x=lerp(wr.x,-z*.95,fold);wl.y=lerp(wl.y,z*.5,fold);wr.y=lerp(wr.y,-z*.5,fold);}if(lay>0)M.G.head.rotation.z=lerp(M.G.head.rotation.z,.75,lay);else if(lay<0)M.G.head.rotation.z-=.5;
    B.root.updateMatrixWorld(true);M.hm.getWorldPosition(B.sph[1].p);M.tm.getWorldPosition(B.sph[2].p);
    if(B.sph.length<9)B.sph.push(...gemSph);
-   gemSph.forEach(q=>{const on=gemOn.includes(q.k)&&!K.tr;if(on){q.p.copy(at(q.k));q.r=1.5;}else{q.p.set(0,-900,0);q.r=.01;}});
-   GM.forEach((g,i)=>{const s=glow[g];if(!s)return;const on=gemOn.includes(g)||lit[g];s.visible=!!on&&!shat&&B.g.visible;if(on){s.position.copy(at(g));s.scale.setScalar(2.6+Math.sin(B.t*14+i)*.7);s.material.color.copy(i%2&&K.tr?RB_COL.go:Math.sin(B.t*10)>.2?RB_COL.go:RB_COL.cy);}if(B.aep){const gm=B.aep.gems.find(z=>z.name===g);gm.visible=!shat;gm.material.emissiveIntensity=on?4:1.5;}});};
+   gemSph.forEach(q=>{const on=live().includes(q.k)&&!K.tr;if(on){q.p.copy(at(q.k));q.r=1.5;}else{q.p.set(0,-900,0);q.r=.01;}});
+   GM.forEach((g,i)=>{const s=glow[g];if(!s)return;const on=live().includes(g)||lit[g];s.visible=!!on&&!shat&&B.g.visible;if(on){s.position.copy(at(g));s.scale.setScalar(2.6+Math.sin(B.t*14+i)*.7);s.material.color.copy(i%2&&K.tr?RB_COL.go:Math.sin(B.t*10)>.2?RB_COL.go:RB_COL.cy);}if(B.aep){const gm=B.aep.gems.find(z=>z.name===g);gm.visible=!shat;gm.material.emissiveIntensity=on?4:1.5;}});};
  // a animação do .glb é encaixada em B.anim de forma assíncrona: a propriedade entrega a base crua durante o quadro (sem recursão)
  {const base=B.anim;let cur=base,depth=0;const top=(dt,b)=>{if(depth){base(dt,b);return;}depth=1;try{build();wrapAnim(cur)(dt,b);}finally{depth=0;}};
   Object.defineProperty(B,'anim',{configurable:true,enumerable:true,get(){return depth?base:top;},set(f){cur=f;}});}
  B.detail=(k,t,O,L)=>{L.copy(at('chest_gem'));O.copy(L).add(tmpA.set(Math.sin(B.yaw)*(8-k*2)+1.5,1.2,Math.cos(B.yaw)*(8-k*2)));};
  B.dieAnim=()=>{};
- B.arrival=()=>{B.phase=1;B.reset();shat=false;fold=0;lay=0;K.dead=0;GM.forEach(g=>lit[g]=0);const p0=v3(46,PLAT_Y+50,-60),p1=v3(0,PLAT_Y+FL,-16);B.pos.copy(p0);B.yaw=0;const o=new V3(),SC=[523,587,659,784,880,1047];
-  return {blendIn:0,blendOut:.6,upd(dt,t){o.copy(B.pos);const k=easeO(clamp(t/1.2,0,1));B.pos.lerpVectors(p0,p1,k);B.pos.y-=Math.sin(k*Math.PI)*8;B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(t>1.2)B.vel.set(0,0,0);pose=t<1.2?'glide':t>2.2?'spread':'plant';},onEnd(){GM.forEach(g=>lit[g]=0);pose='';},shots:[
-   {d:1.2,fov:54,on(){fadeTo(0,.3);sfx('whoosh',1.4);},cam:(k,t,O,L)=>{O.set(-14,PLAT_Y+4,10);L.copy(B.pos);}},
-   {d:1,fov:38,on(){sfx('heavy');shockRing(v3(0,PLAT_Y,-16),18,24,0,RB_COL.go);},ev:GM.map((g,i)=>[.05+i*.155,()=>{lit[g]=1;burst(at(g),RB_COL.cy,18,5,.5,.7);tone('sine',SC[i],SC[i],1.4,.12,AU.rev);tone('sine',SC[i]*3,SC[i]*3,.7,.03,AU.rev);}]),cam:(k,t,O,L)=>{B.focus(L);L.y+=1;O.set(L.x+5-k*3,L.y+1.5,L.z+13-k*2);}},
-   {d:.8,fov:54,on(){sfx('roar',1.2);shake=.8;const f=B.focus(new V3());dfNova(f,RB_COL.go,1,34,.8,.4,ballGeo);ringFx(f,RB_COL.go,40,.8,false);cineCard(B.no,B.name,B.title);},off(){cineCard(null);},cam:(k,t,O,L)=>{B.focus(L);O.set(-4,PLAT_Y+3,9+k*4);}}]};};
- B.aeDeath=()=>{let T=0,c0=null;const once={},ev=(t,f)=>{if(T>=t&&!once[t]){once[t]=1;f();}};const cut=rbCut(B,[RB_COL.go,RB_COL.cy],'oct',{h:13,w:4,n:2});K.dead=1;B.lookA=0;
-  const tick=dt=>{T+=dt;if(!c0)c0=B.pos.clone();B.vel.set(0,0,0);pose='';
-   ev(.01,()=>{K.cancel();clearBullets();tone('sine',1568,1568,1.6,.16,AU.rev);tone('sine',2093,2080,1.4,.12,AU.rev);lay=-1;});GM.forEach((g,i)=>ev(.15+i*.1,()=>{const p=at(g);dfDebris(p,10,i%2?RB_COL.go:RB_COL.cy,{geo:'oct',speed:12,grav:8,s0:.06,s1:.25,life:2});burst(p,RB_COL.cy,26,10,.6,.8);sfx('parry');}));ev(.78,()=>{shat=true;});
-   if(T>.8){const k=easeIO(clamp((T-.8)/1,0,1));lay=T>1.8?clamp((T-1.8)/.4,0,1):0;fold=.6*k;B.pos.set(lerp(c0.x,0,k),lerp(c0.y,PLAT_Y+2.8,k),lerp(c0.z,-6,k));}
-   if(T>=1.9)cut.set(clamp((T-1.9)/1.05,0,1));ev(AE_CFG.death-.05,()=>{B.g.visible=false;rbSpoils(0,-4);});};
-  return {col:C(2.6,1.9,.5),shots:[{d:.8,fov:40,upd:tick,cam:(k,t,O,L)=>{B.focus(L);O.set(L.x+6,L.y+1,L.z+14);}},{d:1,fov:48,upd:tick,cam:(k,t,O,L)=>{B.focus(L);O.set(L.x-9,PLAT_Y+5,L.z+16);}},{d:1.2,fov:42,upd:tick,cam:(k,t,O,L)=>{L.set(0,PLAT_Y+4+k*2,-6);O.set(5-k*2,PLAT_Y+4,12-k);},off(){tick(.2);}}],end(){cut.end();shat=false;fold=0;lay=0;K.dead=0;B.lookA=undefined;}};};
+ // entrada "Abertura da Sinfonia Celestial" (6 s)
+ B.arrival=()=>{B.phase=1;B.reset();shat=false;fold=0;lay=0;K.dead=0;GM.forEach(g=>lit[g]=0);const p1=v3(0,PLAT_Y+FL,-16),o=new V3(),SC=[523,587,659,784,880,1047];let fx=0;
+  const path=t=>{if(t<1.5){const k=t/1.5;return v3(lerp(-150,150,k),PLAT_Y+70,lerp(-170,-130,k));}// passagem alta no horizonte
+   const k=clamp((t-1.5)/1.5,0,1),e=easeO(k),a=(1-e)*7.5,R=lerp(55,0,e);return v3(p1.x+Math.sin(a)*R,lerp(PLAT_Y+42,p1.y,e),p1.z+Math.cos(a)*R*.8);};// mergulho em espiral
+  return {blendIn:0,blendOut:.6,upd(dt,t){o.copy(B.pos);B.pos.copy(path(t));B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(t>3||t<.02)B.vel.set(0,0,0);
+    if(t<1.5){fx-=dt;while(fx<=0){fx+=.02;emit(B.pos.x+rnd(-4,4),B.pos.y+rnd(-1,1),B.pos.z+rnd(-4,4),rnd(-1,1),rnd(-2,0),rnd(-1,1),Math.random()<.5?RB_COL.go:RB_COL.cy,1.6,2.5);}}// trilha de penas cristalinas
+    pose=t<2.85?'glide':t<3.2?'spread':t<4.8?'plant':'spread';B.lookA=t>3?Math.atan2(P.pos.x-B.pos.x,P.pos.z-B.pos.z):undefined;lay=t>4.8?-1:0;},
+   onEnd(){GM.forEach(g=>lit[g]=0);pose='';lay=0;B.lookA=undefined;},shots:[
+   {d:1.5,fov:50,on(){fadeTo(0,.4);for(let i=0;i<4;i++)setTimeout(()=>{ringFx(v3(0,PLAT_Y+60,-150),i%2?RB_COL.cy:RB_COL.go,120+i*45,1.4,true);tone('sine',262*(1+i*.25),262*(1+i*.25),1.4,.08,AU.rev);},i*320);},cam:(k,t,O,L)=>{O.set(0,PLAT_Y+3,30);L.copy(B.pos);}},
+   {d:1.7,fov:46,on(){sfx('whoosh',1.4);},ev:[[1.45,()=>sfx('whoosh',1)],[1.62,()=>{sfx('heavy');shake=.6;shockRing(v3(0,PLAT_Y,-16),40,30,0,RB_COL.go);for(let i=0;i<48;i++){const a=i/48*6.283;emit(Math.sin(a)*4,PLAT_Y+.5,-16+Math.cos(a)*4,Math.sin(a)*32,1,Math.cos(a)*32,RB_COL.wh,.6,.8);}}]],cam:(k,t,O,L)=>{O.set(-24,PLAT_Y+6,16);L.copy(B.pos);}},
+   {d:1.6,fov:38,ev:GM.map((g,i)=>[.08+i*.22,()=>{lit[g]=1;burst(at(g),RB_COL.cy,18,5,.5,.7);tone('sine',SC[i],SC[i],1.4,.12,AU.rev);tone('sine',SC[i]*3,SC[i]*3,.7,.03,AU.rev);}]),cam:(k,t,O,L)=>{B.focus(L);L.y+=1;O.set(L.x+5-k*3,L.y+1.5,L.z+13-k*2);}},
+   {d:1.2,fov:54,on(){sfx('roar',1.2);shake=.8;const f=B.focus(new V3());dfNova(f,RB_COL.go,1,34,.8,.4,ballGeo);ringFx(f,RB_COL.go,40,.8,false);ringFx(f.clone(),RB_COL.cy,60,1,true);cineCard(B.no,B.name,B.title);},off(){cineCard(null);},cam:(k,t,O,L)=>{B.focus(L);O.set(-4,PLAT_Y+3,9+k*4);}}]};};
+ // morte "Silêncio Áurico" (5,2 s)
+ B.aeDeath=()=>{let T=0,c0=null,a0=0,R0=0;const once={},ev=(t,f)=>{if(T>=t&&!once[t]){once[t]=1;f();}};const cut=rbCut(B,[RB_COL.go,RB_COL.cy],'oct',{h:13,w:4,n:3});K.dead=1;B.lookA=0;
+  const ORD=['head_gem','wing_gem_R1','wing_gem_L1','wing_gem_R2','wing_gem_L2','chest_gem'],SCD=[1568,1319,1175,988,880,659],o=new V3();
+  const tick=dt=>{T+=dt;if(!c0){c0=B.pos.clone();a0=Math.atan2(c0.x,c0.z+6);R0=Math.hypot(c0.x,c0.z+6);}o.copy(B.pos);pose='';
+   ev(.01,()=>{K.cancel();clearBullets();clearPil();hitStop=Math.max(hitStop,.18);if(typeof uImpact==='function')uImpact(.18,'#2dd4bf');else flash(.9,.4);tone('sine',1568,1568,1.6,.16,AU.rev);tone('sawtooth',2093,1046,.5,.1,AU.rev);lay=-1;});
+   ORD.forEach((g,i)=>ev(.15+i*.12,()=>{const p=at(g);dfDebris(p,10,i%2?RB_COL.go:RB_COL.cy,{geo:'oct',speed:12,grav:8,s0:.06,s1:.25,life:2});burst(p,RB_COL.cy,26,10,.6,.8);burst(p,COL.gold,14,8,.5,.7);tone('sine',SCD[i],SCD[i],1.2,.12,AU.rev);sfx('parry');}));ev(.88,()=>{shat=true;});
+   if(T>.9){const k=easeIO(clamp((T-.9)/1.6,0,1)),a=a0+k*4.5,R=R0*(1-k);B.pos.set(Math.sin(a)*R,lerp(c0.y,PLAT_Y+2.8,k),-6+Math.cos(a)*R);B.vel.subVectors(B.pos,o).divideScalar(Math.max(dt,1e-3));if(k<.9)pose='glide';else B.vel.set(0,0,0);
+    if(T>2.2){const f=clamp((T-2.2)/.35,0,1);fold=.6*f;lay=f;}}else B.vel.set(0,0,0);
+   ev(2.5,()=>{ringFx(v3(0,PLAT_Y+.3,-6),RB_COL.go,50,1,false);shockRing(v3(0,PLAT_Y,-6),45,18,0,RB_COL.cy);tone('sine',262,262,2.5,.1,AU.rev);});
+   if(T>2.5&&T<3.6&&Math.random()<.5)emit(rnd(-14,14),PLAT_Y+.4,-6+rnd(-14,14),rnd(-.3,.3),rnd(.6,1.4),rnd(-.3,.3),Math.random()<.5?RB_COL.go:RB_COL.cy,.8,2.2,-.2);
+   if(T>=3.5)cut.set(clamp((T-3.5)/1.6,0,1));ev(AE_CFG.death-.08,()=>{B.g.visible=false;rbSpoils(0,-6);toast('RELÍQUIA DA SINFONIA ÁURICA',2);});};
+  return {col:C(2.6,1.9,.5),shots:[{d:.9,fov:40,upd:tick,cam:(k,t,O,L)=>{B.focus(L);O.set(L.x+6,L.y+1,L.z+14);}},{d:1.6,fov:50,upd:tick,cam:(k,t,O,L)=>{B.focus(L);O.set(L.x-12,PLAT_Y+7,L.z+18);}},{d:1,fov:46,upd:tick,cam:(k,t,O,L)=>{L.set(0,PLAT_Y+2,-6);O.set(10,PLAT_Y+3,10);}},{d:1.7,fov:42,upd:tick,cam:(k,t,O,L)=>{L.set(0,PLAT_Y+4+k*3,-6);O.set(5-k*2,PLAT_Y+4,12-k);},off(){tick(.2);}}],end(){cut.end();shat=false;fold=0;lay=0;K.dead=0;B.lookA=undefined;}};};
  return B;})(MAKERS[3]);
 DEATH.aethelis=B=>B.aeDeath();

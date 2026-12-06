@@ -256,7 +256,9 @@ if(LS.get('EXISTENCIA_NULA')==='1'){const e=$('uBlack');e.hidden=false;e.classLi
 U_TICKS.push(function xbSevClock(dt){const s=XB.sev,B=XB.B;if(s&&B&&B.active&&!CN.on)s.t-=dt;});
 // teste: ?boss=8&fase=2 (ou 3) — assim que a luta começa, a vida cai para o limiar e a fase entra na hora
 {const fq=parseInt(new URLSearchParams(location.search).get('fase'))||0;if(fq>1){let done=false;U_TICKS.push(function xbFaseDbg(){const B=XB.B;if(done||!B||!B.active||CN.on)return;done=true;
- const at=fq>=3?.2:.5;B.hp=Math.min(B.hp,B.maxHp*at);for(const ph of B.phases)if(!ph.done&&B.hp<=B.maxHp*ph.at){ph.done=true;B.ck=Math.round(B.maxHp*ph.at);B.phase++;ph.fn();}});}}
+ const at=fq>=4?.1:fq>=3?.2:.5;/* 4 = Sétimo Dia */B.hp=Math.min(B.hp,B.maxHp*at);for(const ph of B.phases)if(!ph.done&&B.hp<=B.maxHp*ph.at){ph.done=true;B.ck=Math.round(B.maxHp*ph.at);B.phase++;ph.fn();}});}}
+// teste: ?boss=N&morto=1 — o chefe N morre assim que a luta começa (para testar o que vem depois dele)
+{if(new URLSearchParams(location.search).get('morto')==='1'){let done=false;U_TICKS.push(function dbgMorto(){const B=G.boss;if(done||!B||!B.active||B.dying||CN.on)return;done=true;if(B.phases)B.phases.forEach(p=>p.done=true);bossDeath(B);});}}
 // teste: ?boss=9 pula direto para a cutscene da escolha final (devolver a Glaive → final bom / recusar → final ruim)
 if(new URLSearchParams(location.search).get('boss')==='9'){const bb=beginBoss;let once=false;beginBoss=function(i){if(once)return bb(i);once=true;fadeTo(0,1);finalChoice();};}
 if(new URLSearchParams(location.search).get('boss')==='8'){const bb=beginBoss;let once=false;beginBoss=function(i){if(once)return bb(i);once=true;xerocAt(30);setXOp(XEROC,1);WEAP[11].mesh.visible=false;fadeTo(0,1);xbBegin();};}

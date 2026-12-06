@@ -35,7 +35,7 @@ u30Blob('musicas/xeroc-tema.m4a',a=>{if(XGM.on)return;const old=XGM.el;if(old){o
 //  cut: setMusic(null) com o chefe vivo corta seco (truques do Null) · keep: volta de onde parou (ambiente)
 //  Luta: recomeça do início a cada chefe novo ou nova tentativa. A ambiente abaixa sozinha quando a música
 //  tema (Memorial, créditos) está tocando.
-const FT={b7:{path:'musicas/null-tema.m4a',vol:.75,cut:true},b5:{path:'musicas/xm99-tema.m4a',vol:.75},calm:{path:'musicas/ambiente.m4a',vol:.5,keep:true}};window.FT30=FT;
+const FT={b7:{path:'musicas/null-tema.m4a',vol:.75,cut:true},b4:{path:'musicas/aethelis-tema.m4a',vol:.75},b5:{path:'musicas/xm99-tema.m4a',vol:.75},calm:{path:'musicas/ambiente.m4a',vol:.5,keep:true}};window.FT30=FT;
 for(const k in FT){const F=FT[k];Object.assign(F,{el:null,file:false,on:false,tgt:0,boss:null});u30Blob(F.path,a=>{a.loop=true;a.volume=0;F.el=a;F.file=true;if(AU.track===TRACKS[k]){F.on=true;F.tgt=F.vol;F.boss=G.boss;}});}// já está nessa faixa: o intervalo abaixo começa a tocar
 {const sm=setMusic;setMusic=function(n){sm(n);for(const k in FT){const F=FT[k];if(!F.file)continue;const a=F.el;
  if(n===k){F.tgt=F.vol;if(!F.on){F.on=true;if(!F.keep&&F.boss!==G.boss){F.boss=G.boss;a.currentTime=0;}a.play().catch(()=>{F.on=false;});}}

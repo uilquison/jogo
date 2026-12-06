@@ -57,8 +57,16 @@ U_FUS.forEach((F,i)=>{const m=F.mk();m.visible=false;m.position.y=-.35;m.rotatio
  $('weapons').insertAdjacentHTML('beforeend',`<div class="slot" id="w${8+i}" hidden style="--c:${F.hex}" title="${F.name}"><svg viewBox="0 0 40 40">${F.ic}</svg><div><div class="k">${F.key}</div><div class="n">${F.name.split(' — ')[0]}</div></div><i class="cd" id="wcd${8+i}"></i><span class="tag ta">ANTI</span><span class="tag ti">IMUNE</span></div>`);});
 {const ak=atkKeys;atkKeys=function(w,c){return ak(w===8?4:w===9?1:w===10?0:w===11?1:w,c);};}
 {const iw=idleWeapon;idleWeapon=function(w,t,q,k){return iw(w===8?4:w===9?1:w===10?3:w===11?1:w,t,q,k);};}
-function uSlots(){U_FUS.forEach(F=>{$('w'+F.i).hidden=!U_OWN(F.k);});}uSlots();
+// armas consumidas: as duas bases de cada fusão feita e, com a Eternidade, as três fusões
+function uGone(i){if(i<8)return U_FUS.some(F=>F.k!=='eter'&&U_OWN(F.k)&&F.need.includes(i));return i<11&&U_OWN('eter');}
+function uSlots(){for(let i=0;i<6;i++)$('w'+i).hidden=uGone(i);U_FUS.forEach(F=>{$('w'+F.i).hidden=!U_OWN(F.k)||uGone(F.i);});}uSlots();
 {const sw=setWeapon;setWeapon=function(i,force){if(i>=8){const F=U_FUS[i-8];if(!F)return;if(!U_OWN(F.k)&&!force)return;if(LEG.active&&!force){toast('RESSONÂNCIA ATIVA<small>A relíquia se recusa a ser guardada</small>',1);return;}return _setWeapon(i,force);}return sw(i,force);};}
+// sem armas consumidas: número/rodinha pula para a próxima arma que ainda existe, no mesmo sentido
+const uHave=()=>[0,1,2,3,4,5].concat(U_FUS.filter(F=>U_OWN(F.k)).map(F=>F.i)).filter(i=>!uGone(i));
+{const sw=setWeapon;setWeapon=function(i,force){if(!uGone(i))return sw(i,force);const L=uHave();if(!L.length)return;
+ const back=i<6&&P.weapon<6&&(i-P.weapon+6)%6===5,cur=L.indexOf(P.weapon);
+ const j=cur<0?L[0]:L[(cur+(back?L.length-1:1))%L.length];if(j!==P.weapon)return sw(j,true);};}
+setTimeout(()=>{if(uGone(P.weapon)&&uHave().length)setWeapon(uHave()[0],true);},0);
 addEventListener('keydown',e=>{if(!started||paused||e.repeat||CN.on||P.dead||DLG.on||SHOP.open||UF.open)return;const m={Digit8:8,Digit9:9,Digit0:10,KeyB:11,Minus:11}[e.code];if(m)setWeapon(m);
  if(e.code==='KeyX')uSecondary();if(e.code==='KeyZ'&&P.weapon===11)uJump();});
 canvas.addEventListener('mousedown',e=>{if(e.button===2&&started&&!paused&&!CN.on&&P.weapon>=8){mouseR=false;uSecondary();}});
@@ -185,7 +193,7 @@ uDoc('#uforge{position:fixed;inset:0;z-index:30;display:flex;align-items:center;
 function ufSay(t){$('ufSay').textContent=t;}
 const ufIcon=i=>`<svg viewBox="0 0 40 40">${i<6?ICONS[i]:i===6?'<path d="M7 37 L29 9" stroke="#fbbf24" stroke-width="2.4"/><path d="M29 9 Q38 2 37 3 Q36 12 31 13 Z" fill="#fbbf24"/>':U_FUS[i-8].ic}</svg>`;
 function ufRender(){if(!UF.open)return;$('ufBal').textContent=fmt(ECO.shards);let h='';
- if(UF.kind==='kae'){$('ufTabs').innerHTML='';const L=[0,1,2,3,4,5].concat(END.hasSpear?[6]:[],U_FUS.filter(F=>U_OWN(F.k)).map(F=>F.i));
+ if(UF.kind==='kae'){$('ufTabs').innerHTML='';const L=[0,1,2,3,4,5].concat(END.hasSpear?[6]:[],U_FUS.filter(F=>U_OWN(F.k)).map(F=>F.i)).filter(i=>!uGone(i));
   h=L.map(i=>{const r=U_RF[i],q=uPre(i);return `<div class="shItem" style="--ic:${WEAP[i].hex}">${ufIcon(i)}<div class="shTx"><b>${WEAP[i].name.split(' — ')[0]}${q?' · '+q.n:''}</b><small>${q?`Dano ${q.d>=1?'+':''}${Math.round((q.d-1)*100)}% · Velocidade ${q.s>=1?'+':''}${Math.round((q.s-1)*100)}% · Crítico +${Math.round(q.c*100)}%`:'Sem modificador'}</small><span class="pips">${[0,1,2,3,4,5].map(j=>`<u class="${r&&j<r.pity?'on':''}"></u>`).join('')}<em>garantia na 6ª</em></span></div><button data-rf="${i}" ${KAE.anim>0||ECO.shards<U_RCOST||r&&r.p===U_BEST?'disabled':''}>${r&&r.p===U_BEST?'MÁXIMO':'<i class="gem"></i>'+U_RCOST}</button></div>`;}).join('');}
  else{$('ufTabs').innerHTML=`<button data-t="fus" class="${UF.tab==='fus'?'on':''}">Síntese de Armas</button>`+(uOmega()?`<button data-t="om" class="omega ${UF.tab==='om'?'on':''}">[PROTOCOLO_OMEGA // ERRO DE SÍNTESE]</button>`:'');
   const L=UF.tab==='om'?[U_FUS[3]]:U_FUS.slice(0,3);h=L.map(F=>{const own=U_OWN(F.k),ok=uFuseOk(F);const parts=F.k==='eter'?U_FUS.slice(0,3).map(q=>[q.name,U_OWN(q.k)]):[...F.need.map(i=>[WEAP[i].name+' (vença '+GNAMES[i]+')',uEss(i)]),[F.catName+' ('+GNAMES[U_CATS[F.cat].boss]+')',uCat(F.cat)]];
