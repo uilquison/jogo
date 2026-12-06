@@ -75,7 +75,7 @@ uDoc(`
 .u32ign{animation:u32ig .5s ease-out}@keyframes u32ig{0%{filter:brightness(3) drop-shadow(0 0 16px #ecfeff)}100%{filter:none}}
 .u32brk{animation:u32sh .32s linear}@keyframes u32sh{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
 `);
-const ADB={bar:document.querySelector('#stats .bar.adr'),row:null,gh:null,ed:null,ov:null,last:0,on:false,ghv:0,rdy:false};
+let ADB={bar:document.querySelector('#stats .bar.adr'),row:null,gh:null,ed:null,ov:null,last:0,on:false,ghv:0,rdy:false};
 if(ADB.bar){ADB.row=ADB.bar.parentElement;ADB.bar.insertAdjacentHTML('afterbegin','<b class="u32gh"></b>');ADB.bar.insertAdjacentHTML('beforeend','<b class="u32ed"></b>');ADB.gh=ADB.bar.querySelector('.u32gh');ADB.ed=ADB.bar.querySelector('.u32ed');ADB.row.style.position=ADB.row.style.position||'relative';ADB.ov=document.createElement('div');ADB.ov.className='u32x';ADB.row.appendChild(ADB.ov);}
 function adbSpark(n,x,kind){if(!ADB.ov)return;const b=ADB.bar,ox=b.offsetLeft,oy=b.offsetTop;ADB.ov.style.left=ox+'px';ADB.ov.style.top=oy+'px';let h='';for(let k=0;k<n;k++){const px=kind==='frag'?rnd(0,x):x+rnd(-2,2);
   if(kind==='frag')h+=`<u style="left:${px|0}px;top:${rnd(0,3)|0}px;width:${rnd(4,10)|0}px;--dx:${rnd(-14,14)|0}px;--r:${rnd(-90,90)|0}deg"></u>`;
@@ -91,6 +91,32 @@ U_TICKS.push(function u32Adr(dt){if(!ADB.bar)return;const a=clamp(P.adr/100,0,1)
  // quebra de carga: a barra zerou por dano enquanto carregava
  if(!on&&ADB.last>.04&&a<=.001&&P.hurtT>0){adbSpark(Math.round(6+ADB.last*14),ADB.last*w,'frag');ADB.bar.classList.remove('u32brk');void ADB.bar.offsetWidth;ADB.bar.classList.add('u32brk');tone('square',900,200,.15,.05);}
  ADB.last=a;});
+
+// ---------- BARRA DE RAIVA: os mesmos efeitos, em vermelho/laranja de brasa ----------
+uDoc(`
+#stats .bar.rage i#rageFill{background:linear-gradient(90deg,#7f1d1d 0%,#ef4444 25%,#fdba74 45%,#ef4444 65%,#b91c1c 85%,#ef4444 100%);background-size:60px 100%;animation:u32flow var(--u32s,1.2s) linear infinite}
+#stats .bar.rage .u32gh{position:absolute;inset:0;transform-origin:left;background:rgba(252,165,165,.35);transform:scaleX(0)}
+#stats .bar.rage .u32ed{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-2px;background:#fff7ed;box-shadow:0 0 6px 2px #fb923c,0 0 12px 3px #ef4444;left:0}
+.u32x.r s{background:#fed7aa;box-shadow:0 0 4px #ef4444}.u32x.r u{background:#ef4444;box-shadow:0 0 6px #fb923c}
+.u32rdyR{animation:u32pulR 1s ease-out infinite}
+.u32rdyR .bar.rage{animation:u32jit .07s steps(2) infinite}.u32rdyR .bar.rage i#rageFill{background:#f87171;filter:brightness(1.35)}
+@keyframes u32pulR{0%{filter:drop-shadow(0 0 3px #ef4444) drop-shadow(0 0 14px #ef4444)}100%{filter:drop-shadow(0 0 3px #ef4444) drop-shadow(0 0 4px rgba(239,68,68,.2))}}
+.u32onR .bar.rage i#rageFill{background:linear-gradient(90deg,#fdba74,#fff7ed,#fdba74);background-size:40px 100%;animation:u32flow .35s linear infinite;filter:brightness(1.3)}
+.u32ignR{animation:u32igR .5s ease-out}@keyframes u32igR{0%{filter:brightness(3) drop-shadow(0 0 16px #fff7ed)}100%{filter:none}}
+`);
+const RGB={bar:document.querySelector('#stats .bar.rage'),row:null,gh:null,ed:null,ov:null,last:0,on:false,ghv:0,rdy:false};
+if(RGB.bar){RGB.row=RGB.bar.parentElement;RGB.bar.insertAdjacentHTML('afterbegin','<b class="u32gh"></b>');RGB.bar.insertAdjacentHTML('beforeend','<b class="u32ed"></b>');RGB.gh=RGB.bar.querySelector('.u32gh');RGB.ed=RGB.bar.querySelector('.u32ed');RGB.row.style.position=RGB.row.style.position||'relative';RGB.ov=document.createElement('div');RGB.ov.className='u32x r';RGB.row.appendChild(RGB.ov);}
+function rgbSpark(n,x,kind){const o=ADB;ADB=RGB;try{adbSpark(n,x,kind);}finally{ADB=o;}}
+U_TICKS.push(function u32Rage(dt){const R=RGB;if(!R.bar)return;const a=clamp(P.rage/100,0,1),on=P.rageT>0,w=R.bar.clientWidth,ready=a>=1&&!on;
+ R.ed.style.left=(a*100)+'%';R.ed.style.opacity=a>.005&&a<.999&&!on?1:0;R.bar.style.setProperty('--u32s',(1.3-a*1.05).toFixed(2)+'s');
+ if(!on&&a>.02&&a<1&&Math.random()<dt*(6+a*18))rgbSpark(1,a*w,'edge');
+ if(ready!==R.rdy){R.rdy=ready;R.row.classList.toggle('u32rdyR',ready);}
+ if(on&&!R.on){R.ghv=1;R.row.classList.remove('u32ignR');void R.row.offsetWidth;R.row.classList.add('u32ignR');rgbSpark(18,w*.5,'ign');}
+ R.on=on;R.row.classList.toggle('u32onR',on);
+ R.ghv=on?Math.max(a,R.ghv-dt*.35):a;R.gh.style.transform=`scaleX(${R.ghv})`;R.gh.style.opacity=on?1:0;
+ // a raiva perdeu carga sem estar ativa (ex.: Fome Cósmica do Devorador): estilhaços + tranco
+ if(!on&&R.last-a>.2){rgbSpark(Math.round(6+(R.last-a)*14),R.last*w,'frag');R.bar.classList.remove('u32brk');void R.bar.offsetWidth;R.bar.classList.add('u32brk');}
+ R.last=a;});
 
 // =====================================================================
 //  PARÊDE RÚNICA DE TROFÉUS + PEDESTAL DE PETS
