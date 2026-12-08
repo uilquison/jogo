@@ -4,6 +4,8 @@
 //  Envolve o upd-4 (que continua cuidando dos clones, do negativo e do Morse de entrada) e troca:
 //  perseguição 1,35×/1,55×, Erosão de Memória em 4 níveis (11 s), Morse supersônico com palavras,
 //  blitz de Desync, Garbage Collection sem tirar o chão, NULL_OVERFLOW (20% oculto) e o arsenal 3.6–3.16.
+//  Mudanças: sem controles invertidos (ERR_02 virou só ruído); o TASKKILL virou um laser de falhas que
+//  persegue o jogador por 5 s (encostar = morte, com a tela null-venceu.jpg). Ajuste em TKL.
 // =====================================================================
 {
 const VIO=C(1.8,.4,3),VIO2=C(2.5,.7,3.2),DRK=C(.45,.06,.7),WHT=C(2.6,2.6,3.2),MAG=C(3,.3,2.4);
@@ -26,11 +28,17 @@ uDoc(`#npTerm{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-inde
 #npPop{position:fixed;left:50%;top:36%;transform:translate(-50%,-50%);z-index:26;width:min(430px,86vw);background:#ece9d8;border:2px solid #0a246a;font:13px Tahoma,Verdana,sans-serif;color:#000;pointer-events:none;box-shadow:6px 6px 0 rgba(0,0,0,.5)}
 #npPop b{display:block;background:linear-gradient(90deg,#0a246a,#a6caf0);color:#fff;padding:4px 8px}#npPop p{margin:0;padding:16px 14px}
 #npEcho{position:absolute;left:24px;bottom:170px;padding:5px 10px;background:#1a0029;border:1px solid #e879f9;color:#f5d0fe;font:700 14px/1 ui-monospace,Consolas,monospace;pointer-events:none;animation:npBl .25s steps(2) infinite}
-#npDead{position:fixed;inset:0;z-index:99;background:#000;color:#e4e4e7;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 clamp(18px,2.4vw,34px)/1.4 Consolas,ui-monospace,monospace}
+#npDead{position:fixed;inset:0;z-index:99;background:#000 url(null-venceu.jpg) center/cover no-repeat;overflow:hidden;pointer-events:none;animation:npDin .5s steps(6) both,npDjit 2.4s .5s steps(1) infinite}
+#npDead::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
+#npDead::after{content:"";position:absolute;inset:0;background:inherit;background-size:cover;mix-blend-mode:screen;opacity:.45;filter:hue-rotate(-60deg) saturate(2);animation:npDrgb .18s steps(2) infinite}
+#npDead i{position:absolute;inset:0;background:inherit;clip-path:inset(var(--y,40%) 0 calc(100% - var(--y,40%) - var(--h,6%)) 0);translate:var(--x,0) 0;filter:hue-rotate(var(--hr,0deg)) brightness(1.3)}
+@keyframes npDin{0%{opacity:0;filter:brightness(4) contrast(3);clip-path:inset(48% 0 48% 0)}40%{opacity:1;clip-path:inset(20% 0 30% 0)}70%{clip-path:inset(0 0 10% 0);translate:-14px 0}100%{opacity:1;filter:none;clip-path:inset(0);translate:0}}
+@keyframes npDjit{0%,86%,100%{translate:0;filter:none}88%{translate:-9px 2px;filter:hue-rotate(40deg) contrast(1.4)}92%{translate:7px -1px}96%{translate:-3px 0;filter:invert(.15)}}
+@keyframes npDrgb{0%{translate:-5px 0}50%{translate:4px 1px}}
 #hud.npBW #rageFill,#hud.npBW #adrFill{background:repeating-linear-gradient(90deg,#000 0 6px,#fff 6px 12px)!important;animation:npBl .12s steps(2) infinite}`);
 uHud('<div id="npAl" hidden></div><div id="npMid" hidden></div><div id="npLens"></div><div id="npEcho" hidden>[ECHO_TRAP_ACTIVE]</div>');
 document.body.insertAdjacentHTML('beforeend','<div id="npTerm" hidden></div><div id="npBlind"></div><div id="npRK" hidden><span></span></div><div id="npTK" hidden></div>'+
- '<div id="npPop" hidden><b>NULL_AVATAR.EXE</b><p>[FATAL_WARNING: UI_ANCHOR_LOST]<br><br>A interface perdeu a âncora com a realidade.</p></div><div id="npDead" hidden>PROCESSO ENCERRADO: NULL_AVATAR.EXE VENCEU.</div>');
+ '<div id="npPop" hidden><b>NULL_AVATAR.EXE</b><p>[FATAL_WARNING: UI_ANCHOR_LOST]<br><br>A interface perdeu a âncora com a realidade.</p></div><div id="npDead" hidden role="img" aria-label="NULL_AVATAR.EXE VENCEU. STATUS: ZERO ABSOLUTO"><i></i><i></i><i></i></div>');
 let alT=0;
 function npAlert(t,d){const e=$('npAl');e.textContent=t;e.hidden=false;alT=d||1.5;}
 function npMid(html){const e=$('npMid');if(html===null){e.hidden=true;return;}if(e._h!==html){e.innerHTML=html;e._h=html;}e.hidden=false;}
@@ -40,14 +48,16 @@ const live=(B,g)=>G.boss===B&&B.active&&!B.dying&&!P.dead&&!NP.crashed&&(g===und
 const chest=()=>pChest(new V3());
 
 // ---------- 3.1 Erosão de Memória: 4 níveis, 11 s renováveis ----------
-const ERR=['[ERR_01: DASH_OFFLINE]','[ERR_02: AXIS_INVERTED]','[ERR_03: HUD_CORRUPTED]','[ERR_04: KERNEL_PANIC]'];
+const ERR=['[ERR_01: DASH_OFFLINE]','[ERR_02: SIGNAL_NOISE]','[ERR_03: HUD_CORRUPTED]','[ERR_04: KERNEL_PANIC]'];
 function npErrHud(){$('uErr').innerHTML=ERR.slice(0,NP.lvl).map(s=>'<div>'+s+'</div>').join('');}
 {const hp=hurtPlayer;hurtPlayer=function(a,f,o){const r=hp(a,f,o);
- if(r==='hit'&&NP.B&&uBossOn('null')&&G.boss.active&&!P.dead){NP.lvl=Math.min(4,NP.lvl+1);NU.corr=Math.min(3,NP.lvl);NU.ct=11;$('hud').classList.toggle('uStatic',NP.lvl>=3);if(NP.lvl>=4){NP.k4=3;sfx('glitch');}npErrHud();}
+ if(r==='hit'&&NP.B&&uBossOn('null')&&G.boss.active&&!P.dead&&!NP.tk){/* durante o laser não acumula corrupção */NP.lvl=Math.min(4,NP.lvl+1);NU.corr=Math.min(3,NP.lvl);NU.ct=11;$('hud').classList.toggle('uStatic',NP.lvl>=3);if(NP.lvl>=4){NP.k4=3;sfx('glitch');}npErrHud();}
  return r;};}
 // Zona corrompida do GC: −40% de corrida
 {const sc=statsCalc;statsCalc=function(){sc();if(NP.slow&&uBossOn('null'))STATS.run*=.6;};}
 
+// ---------- sem controles invertidos contra o Null (nem pela corrupção ERR_02, nem pelo Vazio da Fase 2) ----------
+{const ni=nullInvert;nullInvert=function(){const B=G.boss;if(B&&B.id==='null')return false;return ni();};}
 // ---------- controle: sequestro (3.13) e injeção (3.14) ----------
 {const da=dash;dash=function(){if(NP.hij&&uBossOn('null')){npHijPress();return;}return da();};}
 {const at=attack;attack=function(){if(NP.inj&&uBossOn('null'))return;const r=at.apply(this,arguments);if(NP.tk)npNodeHit();return r;};}
@@ -62,6 +72,36 @@ addEventListener('mousemove',e=>{if(NP.inj&&uBossOn('null')&&!CN.on)e.stopImmedi
  if(H&&P.dashT<=0){P.pos.addScaledVector(H.dir,17*dt);P.vel.x=H.dir.x*17;P.vel.z=H.dir.z*17;}
  if(I){const d=Math.hypot(P.pos.x,P.pos.z);if(d>.6){P.pos.x-=P.pos.x/d*10*dt;P.pos.z-=P.pos.z/d*10*dt;}}
  const r=Math.hypot(P.pos.x,P.pos.z);if(r>78){P.pos.x*=78/r;P.pos.z*=78/r;}player.position.copy(P.pos);};}
+
+// ---------- BARREIRA DE ERRO nas bordas da arena (Fase 2 / Zero Absoluto, quando o entorno vira vazio) ----------
+//  Parede de falhas violeta em r = BAR_R (a borda dourada vai até PLAT_R+12); segura o jogador em qualquer altura,
+//  e acende onde você encosta.
+const BAR_R=PLAT_R+10;
+const npBar=(()=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(BAR_R+.5,BAR_R+.5,80,128,1,true),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false,
+ uniforms:{uT:{value:0},uO:{value:0},uH:{value:new THREE.Vector2(0,0)},uHk:{value:0}},
+ vertexShader:'varying vec2 vU;varying vec3 vP;void main(){vU=uv;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform float uT,uO,uHk;uniform vec2 uH;varying vec2 vU;varying vec3 vP;
+ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ void main(){float ft=floor(uT*14.);vec2 c=floor(vU*vec2(220.,46.));float blk=step(.86,h(c+ft))*(.5+.5*h(c*1.7+ft));
+  float row=floor(vU.y*46.);float shift=(h(vec2(row,ft))-.5)*.02*step(.8,h(vec2(row*3.,ft)));
+  float cols=step(.92,fract((vU.x+shift)*220.))*.5;float scan=.55+.45*sin(vU.y*900.-uT*30.);
+  float bot=smoothstep(.0,.12,vU.y)*smoothstep(1.,.35,vU.y);
+  vec3 col=mix(vec3(.55,.1,1.),vec3(1.,.25,.8),h(c+ft*.3));col=mix(col,vec3(1.),step(.985,h(c+ft*2.)));
+  float a=(.10+cols+blk*.9)*scan*bot;
+  float d=length(vec2(atan(vP.z,vP.x)-uH.x,(vP.y-uH.y)*.03));a+=uHk*smoothstep(.35,0.,d)*1.6;
+  gl_FragColor=vec4(col*a*uO,1.);}`}));
+ m.position.y=PLAT_Y+28;m.renderOrder=5;m.visible=false;scene.add(m);return m;})();
+let barHitCd=0;
+U_TICKS.push(function npBarTick(dt){const B=G.boss,on=!!(B&&B===NP.B&&B.phase>1&&!B.dying&&voidMode),u=npBar.material.uniforms;
+ u.uO.value=clamp(u.uO.value+(on?dt*1.5:-dt*2),0,1);npBar.visible=u.uO.value>.01;u.uT.value=clock.elapsedTime;u.uHk.value=Math.max(0,u.uHk.value-dt*2.5);barHitCd-=dt;});
+{const up=updatePlayer;updatePlayer=function(dt){up(dt);const B=G.boss;if(!(B&&B===NP.B&&B.phase>1&&voidMode)||P.dead)return;
+ const r=Math.hypot(P.pos.x,P.pos.z);if(r<=BAR_R-1.2)return;const nx=P.pos.x/r,nz=P.pos.z/r,k=(BAR_R-1.2)/r;P.pos.x*=k;P.pos.z*=k;
+ const vn=P.vel.x*nx+P.vel.z*nz;if(vn>0){P.vel.x-=nx*vn*1.5;P.vel.z-=nz*vn*1.5;}player.position.copy(P.pos);
+ const u=npBar.material.uniforms;u.uH.value.set(Math.atan2(P.pos.z,P.pos.x),P.pos.y-npBar.position.y);u.uHk.value=1;
+ if(barHitCd<=0){barHitCd=.35;sfx('glitch');burst(tmpA.set(nx*BAR_R,P.pos.y+1,nz*BAR_R),VIO2,14,6,.3,.4);}};}
+// fim do TASKKILL: desliga todo tremor de tela (KERNEL_PANIC, glitch, câmera) e zera a corrupção
+function npCalm(){NP.lvl=0;NP.k4=0;if(typeof nuClearCorr==='function')nuClearCorr();else NU.corr=0;npErrHud();
+ if(NP.gSet){U_PHYS.g=1;NP.gSet=false;}$('game').style.transform='none';$('game').style.filter=(G.boss&&G.boss.phase>1&&voidMode&&typeof NU_NEG!=='undefined')?NU_NEG:'none';shake=0;hitStop=0;}
 
 // ---------- utilitários de ataque ----------
 function npBeam(a,b,warn,dmg,col,w){col=col||VIO;w=w||.9;const g=new THREE.Mesh(beamGeo,addMat(col,.15));g.position.copy(a);g.lookAt(b);const L=a.distanceTo(b);scene.add(g);let t=0,h=false,hit=false;
@@ -265,26 +305,62 @@ function npWindow(B){const g0=NP.gen;NP.excl='win';$('npPop').hidden=false;sfx('
  return 4.4;}
 function npWinEnd(){['stats','weapons','buffs'].forEach(id=>{const e=$(id);if(e){e.style.transition='transform .4s ease-out';e.style.transform='';}});[$('game'),$('hud')].forEach(e=>{e.style.transition='';e.style.transform='';});$('npPop').hidden=true;if(NP.excl==='win')NP.excl='';}
 
-// ---------- 3.16 TASKKILL /F (< 15%) ----------
-function npTaskkill(B){NP.tkDone=true;NP.excl='tk';setMusic(null);sfx('drone');toast('TASKKILL /F<small>quebre os 3 nós de código ao redor do Null Avatar</small>',2.2);
- const nodes=[0,1,2].map(k=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.OctahedronGeometry(1.1,0),new THREE.MeshBasicMaterial({color:MAG,wireframe:true})),new THREE.Mesh(new THREE.OctahedronGeometry(.6,0),new THREE.MeshBasicMaterial({color:WHT})),glowSprite(VIO2,5));scene.add(g);return {g,hp:3,a:k*2.094,cd:0};});
- const me={t:0,nodes,sw:1.2,sm:2};NP.tk=me;$('npTK').hidden=false;
+// ---------- 3.16 TASKKILL /F (< 15%): LASER DE FALHAS ----------
+//  O Null para no lugar e dispara um laser enorme e LENTO que persegue o jogador (gira no máx. TKL.w rad/s).
+//  Chegada lenta: a mira nasce TKL.off rad ao lado do jogador e varre devagar; TKL.warn s só de aviso (sem dano);
+//  depois o feixe sai do Null e cresce até o comprimento total em TKL.grow s. Disparo dura TKL.dur s.
+//  Encostar = morte instantânea (o dash atravessa). Sobreviveu → Null atordoado e vulnerável por 3 s.
+//  Foi pego → tela "NULL_AVATAR.EXE VENCEU." e a luta do Null recomeça do início (sem tela de título).
+const TKL={warn:2.6,grow:1.6,dur:5,w:.32,R:4.6,L:260,off:1.05};
+function npTaskkill(B){NP.tkDone=true;NP.excl='tk';setMusic(null);clearBullets();sfx('drone');sfx('glitch');glitchScreen(.25);
+ toast('TASKKILL /F // LASER DE FALHAS<small>sobreviva 5 s · encostar = morte · o dash atravessa</small>',2.4);
+ const root=new THREE.Group();scene.add(root);const mk=(col,op)=>{const m=new THREE.Mesh(beamGeo,addMat(col,op));root.add(m);return m;};
+ const outer=mk(VIO,.25),mid=mk(MAG,.55),core=mk(WHT,.95),warn=mk(MAG,.5);
+ const sl=[0,1,2,3,4,5].map(i=>{const g=new THREE.Group(),m=new THREE.Mesh(beamGeo,addMat(i%2?VIO2:WHT,.8));g.add(m);scene.add(g);return {g,m,t:0};});
+ const o0=B.sph[0].p.clone(),dir=tmpA.subVectors(chest(),o0).normalize().clone();dir.applyAxisAngle(UP,TKL.off*(Math.random()<.5?1:-1));// nasce de lado e varre até o jogador
+ const me={t:0,nodes:[],dir,kill(){uKill(root);sl.forEach(s=>uKill(s.g));}};NP.tk=me;$('npTK').hidden=false;
+ const ax=new V3(),tg=new V3(),v=new V3();
  addFx({update(dt){if(NP.tk!==me)return false;if(G.boss!==B||B.dying){npTkEnd(false);return false;}if(P.dead||CN.on)return true;
-  me.t+=dt;const k=Math.min(1,me.t/6),bars=Math.round(k*10);
-  $('npTK').textContent='C:\\FIRMAMENTO> taskkill /f /im player.exe ['+'█'.repeat(bars)+'░'.repeat(10-bars)+'] '+Math.floor(k*100)+'% — QUEBRE OS NÓS PARA ABORTAR!';
-  for(const n of me.nodes){n.cd-=dt;if(n.hp<=0)continue;n.a+=dt*1.1;n.g.position.set(B.pos.x+Math.cos(n.a)*6.5,B.pos.y+1.5+Math.sin(n.a*2+me.t)*1.6,B.pos.z+Math.sin(n.a)*6.5);n.g.rotation.y+=dt*3;n.g.children[0].rotation.x+=dt*2;}
-  me.sw-=dt;if(me.sw<=0){me.sw=1.3;npSweep(Math.random()*6.283,PLAT_Y+(Math.random()<.5?1.25:4.4),28,85,.32);}
-  me.sm-=dt;if(me.sm<=0){me.sm=2;NU.clones.forEach(c=>{if(!c.g.visible)return;const p=c.g.position.clone().add(v3(0,3,0));for(let q=0;q<6;q++){const d=v3(rnd(-1,1),rnd(0,1),rnd(-1,1)).normalize().multiplyScalar(13);bullet(p.x,p.y,p.z,d.x,d.y,d.z,{col:VIO2,dmg:50,r:.42,home:3.2,life:3.6});}});}
-  if(me.nodes.every(n=>n.hp<=0)){npTkEnd(true);return false;}
-  if(me.t>=6){npTkEnd(false);npCrash();return false;}return true;}});
- return 6.2;}
+  me.t+=dt;const fire=me.t>=TKL.warn,o=B.sph[0].p;
+  // mira: gira em direção ao peito do jogador com velocidade angular limitada
+  tg.subVectors(chest(),o).normalize();const ang=Math.acos(clamp(dir.dot(tg),-1,1));
+  if(ang>1e-4){ax.crossVectors(dir,tg);if(ax.lengthSq()<1e-8)ax.set(0,1,0);ax.normalize();dir.applyAxisAngle(ax,Math.min(ang,TKL.w*dt));dir.normalize();}
+  root.position.copy(o);root.lookAt(tmpB.copy(o).add(dir));
+  const jit=()=>1+rnd(-.18,.18),len=fire?TKL.L*Math.min(1,.04+(me.t-TKL.warn)/TKL.grow):TKL.L;
+  if(!fire){const k=me.t/TKL.warn;warn.visible=true;warn.scale.set(.08+.5*k,.08+.5*k,TKL.L);warn.material.opacity=.25+.5*Math.abs(Math.sin(me.t*(8+k*22)));outer.visible=mid.visible=core.visible=false;}
+  else{if(warn.visible){warn.visible=false;outer.visible=mid.visible=core.visible=true;sfx('boom',1.4);sfx('zap');flash(.5,.3);shake=1.4;}
+   const s=TKL.R;outer.scale.set(s*1.6*jit(),s*1.6*jit(),len);mid.scale.set(s*.95*jit(),s*.95*jit(),len);core.scale.set(s*.42,s*.42,len);
+   if(len<TKL.L){const p=tmpB.copy(o).addScaledVector(dir,len);burst(p,Math.random()<.5?VIO2:MAG,6,10,.5,.4);}// frente do feixe avançando
+   outer.material.opacity=.18+.14*Math.random();mid.material.opacity=.45+.3*Math.random();shake=Math.max(shake,.35);
+   // fatias deslocadas (falhas de pixel) ao longo do feixe
+   for(const q of sl){q.t-=dt;if(q.t<=0){q.t=rnd(.05,.14);const u0=rnd(4,Math.max(5,len*.6)),sln=rnd(6,26),off=v.set(rnd(-1,1),rnd(-1,1),0).multiplyScalar(s*rnd(.8,1.8));
+     q.g.position.copy(o).addScaledVector(dir,u0);q.g.lookAt(tmpB.copy(q.g.position).add(dir));q.m.position.set(off.x,off.y,0);const w=s*rnd(.35,1.1);q.m.scale.set(w,w*rnd(.3,1),sln);q.g.visible=Math.random()<.8;}}
+   for(let k=0;k<5;k++){const u=rnd(2,Math.min(90,len));const p=tmpB.copy(o).addScaledVector(dir,u);emit(p.x,p.y,p.z,rnd(-6,6),rnd(-6,6),rnd(-6,6),Math.random()<.5?VIO2:MAG,.5,.35);}
+   if(Math.random()<dt*3)glitchScreen(.08);
+   // acerto: distância do peito ao eixo do feixe
+   const c=chest();v.subVectors(c,o);const tt=v.dot(dir);if(tt>0&&tt<len&&v.addScaledVector(dir,-tt).length()<TKL.R*1.05&&P.dashT<=0&&P.iframe<=0){npTkEnd(false);npLaserKill(B);return false;}}
+  const left=Math.max(0,TKL.dur-Math.max(0,me.t-TKL.warn)),k=1-left/TKL.dur,bars=Math.round(k*10);
+  $('npTK').textContent='C:\\FIRMAMENTO> taskkill /f /im player.exe '+(fire?'['+'█'.repeat(bars)+'░'.repeat(10-bars)+'] SOBREVIVA: '+left.toFixed(1)+' s':'— MIRANDO...');
+  if(fire&&me.t>=TKL.warn+TKL.dur){npTkEnd(true);return false;}return true;}});
+ return TKL.warn+TKL.dur+.2;}
+// foi pego pelo laser: tela "NULL_AVATAR.EXE VENCEU." com falhas + morte (a luta recomeça normalmente)
+function npLaserKill(B){const e=$('npDead'),sl=[...e.children];e.hidden=false;e.style.animation='none';void e.offsetWidth;e.style.animation='';
+ sfx('glitch');sfx('boom',1.6);noise(1.2,.3,'bandpass',700,200);flash(1,.3);
+ const iv=setInterval(()=>{sl.forEach(s=>{const on=Math.random()<.6;s.style.setProperty('--y',rnd(0,92).toFixed(1)+'%');s.style.setProperty('--h',(on?rnd(1.5,9):0).toFixed(1)+'%');s.style.setProperty('--x',rnd(-60,60).toFixed(0)+'px');s.style.setProperty('--hr',rnd(-90,90).toFixed(0)+'deg');});},70);
+ P.dashT=P.inv=P.iframe=0;hurtPlayer(P.maxHp*20,B.sph[0].p,{unblockable:true});if(!P.dead){P.hp=0;playerDie();}
+ NP.reboot=true;P.deadT=3.8;// a tela fica até o fim; depois a luta recomeça do zero (veja o respawn abaixo)
+ setTimeout(()=>{clearInterval(iv);e.hidden=true;},3800);}
+// morte pelo laser: em vez de voltar no checkpoint, reinicia a luta do Null desde a chegada (sem tela de título)
+{const rs=respawn;respawn=function(){const B=NP.B;if(!NP.reboot||!B||G.boss!==B)return rs.apply(this,arguments);NP.reboot=false;
+ $('dead').hidden=true;$('npDead').hidden=true;player.visible=true;try{if(B.cleanup)B.cleanup();}catch(x){console.warn(x);}
+ if(typeof arenaRestore==='function')arenaRestore();clearBullets();clearCombatFx();npCalm();beginBoss(G.idx);P.inv=2;};}
 function npBreakNode(n){n.hp--;n.cd=.18;burst(n.g.position,MAG,16,8,.3,.5);sfx('hit');if(n.hp<=0){n.g.visible=false;burst(n.g.position,VIO2,50,14,.6,.9);sfx('glitch');toast('NÓ DE CÓDIGO DESTRUÍDO',.8);}}
 function npNodeHit(){const T=NP.tk;if(!T)return;const ch=chest(),f=camFwd(),ff=fwdFlat();
  for(const n of T.nodes){if(n.hp<=0||n.cd>0)continue;const p=n.g.position,d=p.distanceTo(ch);let ok=d<8.5&&tmpA.subVectors(p,ch).normalize().dot(ff)>.2;
   if(!ok&&d<110){const v=tmpB.subVectors(p,camera.position),tt=v.dot(f);if(tt>0)ok=v.addScaledVector(f,-tt).length()<2.6;}
   if(ok){npBreakNode(n);break;}}}
 {const hb=hitBoss;hitBoss=function(B,base,at,o){const r=hb.apply(this,arguments);const T=NP.tk;if(T&&B&&B.id==='null'&&at){const n=T.nodes.find(q=>q.hp>0&&q.cd<=0&&(q.g.position.distanceTo(at)<3.5||o&&o.core));if(n)npBreakNode(n);}return r;};}
-function npTkEnd(won){const T=NP.tk;if(!T)return;NP.tk=null;T.nodes.forEach(n=>uKill(n.g));$('npTK').hidden=true;if(NP.excl==='tk')NP.excl='';const B=NP.B;
+function npTkEnd(won){const T=NP.tk;if(!T)return;NP.tk=null;T.nodes.forEach(n=>uKill(n.g));if(T.kill)T.kill();npCalm();$('npTK').hidden=true;if(NP.excl==='tk')NP.excl='';const B=NP.B;
  if(won&&B){burst(B.sph[0].p,VIO2,140,26,1,1.4);ringFx(B.sph[0].p.clone(),MAG,30,.6,true);flash(.6,.6);shake=1.4;sfx('boom',1.2);B.stunT=3;B.vulnT=3;toast('PROCESSO ABORTADO<small>o Null Avatar está atordoado · 3 s</small>',2);setMusic(B.music);}}
 function npCrash(){NP.crashed=true;$('npDead').hidden=false;setMusic(null);try{AU.ctx&&AU.ctx.suspend();}catch(x){}paused=true;if(document.pointerLockElement)document.exitPointerLock();
  // navegador não deixa encerrar o processo: tenta fechar a aba e, se não puder, reinicia o jogo do zero (menu)
@@ -298,8 +374,8 @@ function npPick(B){const p2=B.phase>1,lo=B.hp<B.maxHp*.3,L=[];let W=0;
  for(const k in SPC){const s=SPC[k];if(s[4]===2&&!p2||s[4]===3&&(!lo||NP.rkT>0)||s[3]&&NP.excl||k===NP.last||(k==='sing'||k==='inject')&&NP.center>0||k==='echo'&&NP.echo>0)continue;const w=s[0]*(s[2]&&NP.homK<1?2:1);L.push([k,w]);W+=w;}
  if(!L.length)return;let r=Math.random()*W,k=L[0][0];for(const q of L){r-=q[1];if(r<=0){k=q[0];break;}}
  NP.last=k;const dur=SPC[k][1](B)||2;NP.busy=dur;
- // Fase 2: o próximo padrão começa 0,2 s antes do atual terminar
- NP.cd=Math.max(.35,(dur+(p2?-.2:.7))*(SPC[k][2]?NP.homK:1));}
+ // folga depois de cada padrão: 0,7 s (Fase 1) / 0,4 s (Fase 2). Antes a Fase 2 começava o próximo 0,2 s ANTES do atual terminar → spam
+ NP.cd=Math.max(.35,(dur+(p2?.4:.7))*(SPC[k][2]?NP.homK:1));}
 function npSwap(B){const c=NU.clones[Math.random()*2|0];if(!c||!c.g.visible)return;const old=B.pos.clone(),q=c.g.position;B.pos.set(q.x,Math.max(PLAT_Y+3,q.y+1),q.z);c.a=Math.atan2(old.x-B.pos.x*.3,old.z-B.pos.z*.3);c.tk=0;
  NP.blind=.15;$('npBlind').style.opacity=1;sfx('glitch');burst(old.clone().setY(old.y+2),VIO,30,10,.4,.7);}
 function npClear(reset){NP.gen++;if(NP.tk){npTkEnd(false);}if(reset)NP.tkDone=false;if(NP.hij)npHijEnd(false);NP.inj=null;$('hud').classList.remove('npBW');if(NP.rk)NP.rk.fin();
@@ -310,14 +386,14 @@ MAKERS[6]=(mk=>function(){const B=mk();NP.B=B;const ai4=B.ai,arr=B.arrival,rs=B.
  B.phases=[{at:.5,fn(){phaseCine(B,'void');NP.cd=2.5;NP.swapT=5;toast('ZERO ABSOLUTO<small>velocidade 1,55× · ataques sem pausa</small>',2);}},{at:.01,fn(){npFake(B);}}];
  B.arrival=()=>{const s=arr(),on0=s.shots[0].on;s.shots[0].on=function(){on0.call(this);P.adr=Math.max(0,P.adr-25);};npClear(true);NP.hidden=false;NP.homK=1;NP.rkT=0;return s;};
  B.reset=()=>{rs();npClear(true);};B.cleanup=()=>{cl();npClear(false);NP.hidden=false;NP.homK=1;};
- B.chips=()=>{const c=ch();if(NP.lvl>=4)c.push(['KERNEL_PANIC · GRAVIDADE INSTÁVEL','#f0abfc']);if(NP.homK<1)c.push(['NULL_OVERFLOW · TELEGUIADOS EM DOBRO','#f87171']);if(NP.tk)c.push(['TASKKILL — QUEBRE OS NÓS','#fca5a5']);return c;};
+ B.chips=()=>{const c=ch();if(NP.lvl>=4)c.push(['KERNEL_PANIC · GRAVIDADE INSTÁVEL','#f0abfc']);if(NP.homK<1)c.push(['NULL_OVERFLOW · TELEGUIADOS EM DOBRO','#f87171']);if(NP.tk)c.push(['TASKKILL — SOBREVIVA AO LASER','#fca5a5']);return c;};
  B.ai=dt=>{if(B.fk>0)return;NU.cd=1e9;B.sp=null;const p2=B.phase>1;
   // perseguição imediata: 1,35× (1,55× no Zero Absoluto) a velocidade de corrida do jogador
-  if(!NP.rk){const sp=18*(P.runMul||1)*(p2?1.55:1.35),dx=P.pos.x-B.pos.x,dz=P.pos.z-B.pos.z,d=Math.hypot(dx,dz);if(d>7){const k=Math.min(d-7,sp*dt)/d;B.pos.x+=dx*k;B.pos.z+=dz*k;}B.pos.x=clamp(B.pos.x,-76,76);B.pos.z=clamp(B.pos.z,-76,76);}
+  if(!NP.rk&&!NP.tk){const sp=18*(P.runMul||1)*(p2?1.55:1.35),dx=P.pos.x-B.pos.x,dz=P.pos.z-B.pos.z,d=Math.hypot(dx,dz);if(d>7){const k=Math.min(d-7,sp*dt)/d;B.pos.x+=dx*k;B.pos.z+=dz*k;}B.pos.x=clamp(B.pos.x,-76,76);B.pos.z=clamp(B.pos.z,-76,76);}
   if(p2){NP.swapT-=dt;if(NP.swapT<=0){NP.swapT=5;npSwap(B);}}
-  if(!NP.tkDone&&B.hp<B.maxHp*.15&&B.hp>B.maxHp*.011&&!NP.excl){npTaskkill(B);NP.cd=6.4;}
+  if(!NP.tkDone&&B.hp<B.maxHp*.15&&B.hp>B.maxHp*.011&&!NP.excl){NP.busy=npTaskkill(B);NP.cd=NP.busy+.2;}// NP.busy: os padrões-base não disparam por baixo do laser
   NP.rkT-=dt;NP.cd-=dt;if(NP.cd<=0&&!NP.tk)npPick(B);
-  if(p2||NP.busy<=0)ai4(dt);};   // os padrões-base continuam por baixo (sempre, na Fase 2)
+  if(NP.busy<=0)ai4(dt);};   // os padrões-base só rodam no intervalo entre dois especiais (antes, na Fase 2, rodavam sempre por baixo → spam)
  return B;})(MAKERS[6]);
 
 U_TICKS.push(function npTick(dt){if(alT>0){alT-=dt;if(alT<=0)$('npAl').hidden=true;}if(NP.blind>0){NP.blind-=dt;if(NP.blind<=0)$('npBlind').style.opacity=0;}

@@ -3,7 +3,7 @@
 //  ATUALIZAÇÃO · 11 — BALANCEAMENTO GERAL (vida, defesa, DoT, armas) e GLAIVE DO FIRMAMENTO
 // =====================================================================
 const RBAL={
- boss:{aethelgard:[18e6,.30,'Blindagem de Engrenagens'],vaelis:[26e6,.50,'Armadura'],apeiron:[42e6,.50,'Armadura Rúnica'],aethelis:[52e6,.40,'Barreira Harmônica'],xm99:[65e6,.45,'Blindagem de Terminus'],devorador:[82e6,.58,'Carapaça Cósmica'],null:[100e6,.65,'Vazio Anulado'],xeroc:[200e6,.75,'Utopia Primordial']},
+ boss:{aethelgard:[18e6,.30,'Blindagem de Engrenagens'],vaelis:[52e6,.50,'Armadura'],apeiron:[60e6,.50,'Armadura Rúnica'],aethelis:[52e6,.40,'Barreira Harmônica'],xm99:[65e6,.45,'Blindagem de Terminus'],devorador:[82e6,.58,'Carapaça Cósmica'],null:[100e6,.65,'Vazio Anulado'],xeroc:[200e6,.75,'Utopia Primordial']},
  xmCrit:.25,dotCap:.004,dotFloor:.01,shred:.15,utopiaPen:.35,
  // multiplicador por arma, calibrado em teste para o DPS-alvo (antes da defesa, sem bônus de arma recomendada)
  mul:{0:.525,1:.495,2:1.63,3:1.62,4:2.83,5:5.13,6:1.18,8:5.98,9:3.85,10:5.6,11:3.4},relic:{PRISMA:1.34,CINZAS:1.67,COROA:2.24},

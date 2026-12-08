@@ -9,8 +9,8 @@ if($('uMorse'))document.body.appendChild($('uMorse'));else document.body.insertA
 $('cine').insertAdjacentHTML('beforeend','<canvas id="uComp" width="64" height="36"></canvas>');
 function nuMorse(t,dur){const e=$('uMorse');e.textContent=t;e.hidden=!t;NU.morseT=dur;}
 function nuClearCorr(){NU.corr=0;NU.ct=0;$('hud').classList.remove('uStatic');$('uErr').innerHTML='';}
-const NU_ERR=['[ERR_01: DASH_OFFLINE]','[ERR_02: AXIS_INVERTED]','[ERR_03: HUD_CORRUPTED]'];
-const NU_NEG='grayscale(1) invert(1) contrast(1.15)';
+const NU_ERR=['[ERR_01: DASH_OFFLINE]','[ERR_02: SIGNAL_NOISE]','[ERR_03: HUD_CORRUPTED]'];
+const NU_NEG='grayscale(1) invert(1) contrast(1.15) sepia(1) saturate(6) hue-rotate(212deg) brightness(0.8)'; // negativo preto e roxo (antes preto e branco)
 {const hp=hurtPlayer;hurtPlayer=function(a,f,o){const r=hp(a,f,o);if(r==='hit'&&uBossOn('null')&&G.boss.active&&!P.dead){NU.corr=Math.min(3,NU.corr+1);NU.ct=6;$('uErr').innerHTML=NU_ERR.slice(0,NU.corr).map(s=>'<div>'+s+'</div>').join('');$('hud').classList.toggle('uStatic',NU.corr>=3);sfx('glitch');glitchScreen(.15);}return r;};}
 {const da=dash;dash=function(){if(NU.corr>=1&&uBossOn('null')){sfx('glitch');dmgText(tmpA.copy(P.pos).setY(P.pos.y+2.4),'DASH_OFFLINE','weak');return;}da();};}
 {const ni=nullInvert;nullInvert=function(){return NU.corr>=2&&uBossOn('null')&&!CN.on||ni()&&P.weapon!==11;};}

@@ -68,7 +68,7 @@ const GU_IDX=[8,18,28,38,48],GU_STAR=[[0,2],[2,4],[4,1],[1,3],[3,0]];
 function dxGuiTick(B,dt){const G0=DX.gu;G0.burn-=dt;if(!G0.on){G0.cd-=dt;if(G0.cd<=0&&!B.mode.startsWith('dx_')){G0.cd=10;G0.on={t:0,ln:GU_STAR.map(()=>lineFx(PUR))};sfx('chime');dxAlert('GUILHOTINA DE CONSTELAÇÃO',1.2);}return;}
  const o=G0.on;o.t+=dt;const S=B.segs,act=o.t>.6,ch=chest();
  GU_STAR.forEach((pr,k)=>{const a=S[GU_IDX[pr[0]]].p,b=S[GU_IDX[pr[1]]].p;o.ln[k].set(a,b,act?.32:.04+.03*Math.sin(o.t*60));o.ln[k].m.material.color.copy(k%2?PUR:CYA);
-  if(act&&!P.dead&&P.iframe<=0&&P.dashT<=0&&pointSegDist(ch,a,b)<1.1){P.hp-=110*dt;if(Math.random()<dt*4)dmgText(tmpA.copy(P.pos).setY(P.pos.y+2.4),'DESINTEGRAÇÃO','p');if(P.hp<=0){P.hp=0;playerDie();}
+  if(act&&!P.dead&&P.iframe<=0&&P.dashT<=0&&pointSegDist(ch,a,b)<1.1){P.hp-=94*dt;if(Math.random()<dt*4)dmgText(tmpA.copy(P.pos).setY(P.pos.y+2.4),'DESINTEGRAÇÃO','p');if(P.hp<=0){P.hp=0;playerDie();}
    if(G0.burn<=0){G0.burn=1.2;P.dashCd=Math.max(P.dashCd,2.2);toast('CÉLULA DE DASH QUEIMADA',.8);sfx('glitch');}}});
  if(o.t>4.6||!live(B)){o.ln.forEach(l=>l.kill());G0.on=null;}}
 

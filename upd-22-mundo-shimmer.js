@@ -129,26 +129,30 @@ const MTN=[];
   if(MTN.some(m=>Math.hypot(m.x-x,m.z-z)<m.R+R+60)||LAKES.some(K=>Math.hypot(K.x-x,K.z-z)<K.R+R+25))continue;
   if(ISLANDS.some(I=>Math.hypot(I.x-x,I.z-z)<I.r+R*.6&&I.y-I.depth<groundH(x,z)+150))continue;
   {const sa=R22()*6.283;MTN.push({x,z,R,H:R*rr(.72,.98),base:groundH(x,z)-5,tp:rr(.17,.23),seed:R22()*100,ox:Math.cos(sa)*R*.38,oz:Math.sin(sa)*R*.38,sh:rr(.35,.55)});}}}
-function mtnRaw(M,x,z){const dx=x-M.x,dz=z-M.z;if(Math.hypot(dx,dz)>M.R*1.2+.01)return -1e9;
- // contorno torto (domínio distorcido) → nada de cone perfeito
- const wx=dx+noise2(x*.011+M.seed,z*.011)*M.R*.22,wz=dz+noise2(x*.011,z*.011+M.seed+9)*M.R*.22,a=Math.atan2(wz,wx);
- const j=1+.2*noise2(Math.cos(a)*1.4+M.seed,Math.sin(a)*1.4)+.07*noise2(x*.03,z*.03),d=Math.hypot(wx,wz)/M.R/j;
+// Cordilheira da Fratura (rework): em vez de cone, cristas de ruído multifractal "ridged" (1-|n|) com o
+// domínio distorcido; envelope com sopé largo (curva de potência 2,1); pico duplo; degraus de rocha
+// (estratos) que viram platôs para pousar; tudo dentro do mesmo raio R*1,2 (os rios do upd-34 contam com isso).
+function mtnRaw(M,x,z){const dx=x-M.x,dz=z-M.z;if(Math.hypot(dx,dz)>M.R*1.2+.01)return -1e9;const S=M.R;
+ const wx=dx+noise2(x*.009+M.seed,z*.009)*S*.26,wz=dz+noise2(x*.009,z*.009+M.seed+9)*S*.26,a=Math.atan2(wz,wx);
+ const j=1+.18*noise2(Math.cos(a)*1.3+M.seed,Math.sin(a)*1.3)+.05*noise2(x*.03,z*.03),d=Math.hypot(wx,wz)/S/j;
  if(d>=1)return M.base-(d-1)*30;
- // perfil: ombro arredondado no cume (onde ficam as árvores) e encosta côncava, como erosão
- let p;if(d<M.tp){const u=d/M.tp;p=1-.1*u*u;}else{const u=(d-M.tp)/(1-M.tp);p=.9*Math.pow(1-u,2.1)*(1+1.1*u);}
- // ombro secundário deslocado do centro: o maciço deixa de ser simétrico
- {const sx=dx-M.ox,sz=dz-M.oz,q=(sx*sx+sz*sz)/(M.R*M.R*.16);p=Math.max(p,M.sh*Math.exp(-q)*(1-smooth(.75,1,d)));}
- const sl=smooth(M.tp*.7,M.tp*1.25,d)*(1-smooth(.82,1,d));
- // cristas e ravinas descendo a encosta (ruído "ridged" ao longo do ângulo)
- const rd=1-Math.abs(noise2(Math.cos(a)*4.2+M.seed*.7,Math.sin(a)*4.2+d*1.3)),rd2=1-Math.abs(noise2(Math.cos(a)*9+M.seed,Math.sin(a)*9+d*2.6));
- let h=M.H*p+(Math.pow(rd,2.5)*16+Math.pow(rd2,3)*6-9)*sl*(.35+p);
- // rochas soltas, saliências e um pico secundário torto no cume
- h+=noise2(x*.05+M.seed,z*.05)*5*sl+noise2(x*.13,z*.13)*1.8+Math.abs(noise2(x*.31,z*.31))*.7;
- h+=Math.max(0,noise2(x*.035+M.seed,z*.035-M.seed))*M.H*.16*(1-smooth(0,M.tp*1.6,d));
- if(d>.9)h=Math.min(h,M.H*p*1.2+2);
+ // ridged multifractal: cada oitava pesa pela anterior → cristas afiadas e conectadas, ravinas entre elas
+ let rg=0,amp=1,f=1/(S*.42),w=1;const ux=wx+M.seed*13,uz=wz-M.seed*7;
+ for(let i=0;i<5;i++){let n=1-Math.abs(noise2(ux*f,uz*f));n=n*n*w;w=clamp(n*1.8,0,1);rg+=n*amp;f*=2.15;amp*=.48;}
+ const rn=clamp(rg/1.45,0,1.2);
+ // envelope: sopé largo + segundo cume deslocado (o maciço não é simétrico)
+ let env=Math.pow(1-d,.85);{const sx=dx-M.ox,sz=dz-M.oz,q=(sx*sx+sz*sz)/(S*S*.12);env=Math.max(env,(.55+M.sh*.5)*Math.exp(-q)*(1-smooth(.7,1,d)));}
+ const sv=env*(.5+.62*rn);
+ let h=M.H*1.18*Math.pow(sv,2.1)+noise2(x*.045+M.seed,z*.045)*3.2*Math.sin(Math.PI*Math.min(env,1));
+ // estratos: degraus suaves a cada 6,5 m (platôs intermediários) + a ondulação senoidal do roteiro
+ {const st=6.5,q=h/st,k=Math.floor(q),fr=q-k,c=fr*fr*fr,tt=(k+c/(c+(1-fr)*(1-fr)*(1-fr)))*st;h=lerp(h,tt,.5*smooth(8,20,h));}
+ h+=Math.sin(h*.45)*.65*Math.min(h/18,1);
+ h+=noise2(x*.13,z*.13)*1.1*env+Math.abs(noise2(x*.31,z*.31))*.5+5*smooth(1,.78,d);
  return M.base+h;}
+// inclinação local (para plantar árvores e grama só onde dá para pousar)
+function mtnSlope(M,x,z){const e=1.5;return Math.hypot(mtnRaw(M,x+e,z)-mtnRaw(M,x-e,z),mtnRaw(M,x,z+e)-mtnRaw(M,x,z-e))/(2*e);}
 const mtnH=(x,z)=>{let h=-1e9;for(const M of MTN){const v=mtnRaw(M,x,z);if(v>h)h=v;}return h;};
-const obsMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.16,metalness:.65,flatShading:true,emissive:0xffffff,emissiveIntensity:1});
+const obsMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.18,flatShading:true,emissive:0xffffff,emissiveIntensity:1});
 obsMat.onBeforeCompile=sh=>{sh.uniforms.uT=T22;
  sh.vertexShader='varying vec3 vW22;\n'+sh.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n vW22=(modelMatrix*vec4(transformed,1.)).xyz;');
  sh.fragmentShader='uniform float uT;varying vec3 vW22;\nfloat oh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat on(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(oh(i),oh(i+vec2(1,0)),f.x),mix(oh(i+vec2(0,1)),oh(i+vec2(1,1)),f.x),f.y);}\n'+
@@ -156,38 +160,47 @@ obsMat.onBeforeCompile=sh=>{sh.uniforms.uT=T22;
   {float v=abs(on(vW22.xz*.05+vW22.y*.03)-.5)+abs(on(vW22.xz*.11-vW22.y*.06+7.)-.5)*.5;float vein=1.-smoothstep(.0,.035,v);
    float pul=.65+.35*sin(uT*1.2+vW22.y*.08);
    vec3 vd=normalize(vViewPosition);float fr=pow(1.-abs(dot(normal,vd)),3.);
-   totalEmissiveRadiance=vec3(.75,.16,1.2)*vein*pul*.32+vec3(.14,.05,.26)*fr;}`);};
+   totalEmissiveRadiance=vec3(.75,.16,1.2)*vein*pul*.32+vec3(.51,.55,.97)*fr*.42;}`);};
 obsMat.customProgramCacheKey=()=>'obs22';
 const trunk22=trunkMat.clone();trunk22.color.set(0x2e2240);
 const TR22=[],GR22=[],CR22=[];
 for(const M of MTN){
- const NR=64,NS=160,pos=[],col=[],idx=[];
+ const NR=96,NS=240,pos=[],col=[],idx=[];
  for(let i=0;i<=NR;i++)for(let j=0;j<NS;j++){const r=Math.pow(i/NR,1.15)*M.R*1.199,a=j/NS*6.283,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r,y=Math.max(M.base-40,mtnRaw(M,x,z));
   pos.push(x-M.x,y,z-M.z);const top=r<M.R*M.tp*.95,n=noise2(x*.08,z*.08)*.5+.5;
   if(top)col.push(.05+.03*n,.02,.1+.05*n);else{const k=.018+.03*n;col.push(k*.8,k*.6,k*1.25);}}
  for(let i=0;i<NR;i++)for(let j=0;j<NS;j++){const a=i*NS+j,b=i*NS+(j+1)%NS,c=(i+1)*NS+j,d=(i+1)*NS+(j+1)%NS;idx.push(a,b,c,b,d,c);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
- {const nr=g.attributes.normal,cc=g.attributes.color,ps=g.attributes.position;for(let i=0;i<nr.count;i++){const ny=nr.getY(i),y=ps.getY(i)-M.base,hk=clamp(y/M.H,0,1),n=noise2(ps.getX(i)*.09+M.x,ps.getZ(i)*.09)*.5+.5;
-  const flat=smooth(.62,.9,ny),steep=1-smooth(.35,.7,ny);
-  let r=.022+.02*n,gg=.017+.012*n,b=.035+.025*n;                          // rocha escura
-  r=lerp(r,.05+.03*n,flat*.8);gg=lerp(gg,.045+.025*n,flat*.8);b=lerp(b,.07+.03*n,flat*.8);     // cascalho e poeira nas partes planas
-  if(hk>.82){const m=flat*smooth(.82,.95,hk);r=lerp(r,.03,m);gg=lerp(gg,.06+.03*n,m);b=lerp(b,.07,m);}  // musgo escuro no cume
-  r*=1-.45*steep;gg*=1-.45*steep;b=b*(1-.3*steep)+.02*steep;                 // faces íngremes: obsidiana brilhante
-  cc.setXYZ(i,r,gg,b);}cc.needsUpdate=true;}
+ {const nr=g.attributes.normal,cc=g.attributes.color,ps=g.attributes.position;
+  const MOSS=[.18,.063,.396],DUST=[.66,.33,.97],BAS1=[.118,.106,.294],BAS2=[.192,.18,.506],OBS=[.059,.039,.122],CY=[.15,.75,.95],K=.62,mix3=(A,B,t)=>[lerp(A[0],B[0],t),lerp(A[1],B[1],t),lerp(A[2],B[2],t)];
+  for(let i=0;i<nr.count;i++){const ny=nr.getY(i),wy=ps.getY(i),y=wy-M.base,px=ps.getX(i)+M.x,pz=ps.getZ(i)+M.z,n=noise2(px*.09,pz*.09)*.5+.5,n2=noise2(px*.31,pz*.31)*.5+.5;
+   // encosta média: basalto estratificado, alternando ardósia/índigo a cada camada de 6,5 m
+   const band=((Math.floor((y+noise2(px*.04,pz*.04)*1.6)/6.5)%2)+2)%2;let c=mix3(band?BAS2:BAS1,band?BAS1:BAS2,.25*n);
+   // topo e platôs: musgo cósmico com poeira estelar luminosa e cristais ciano nas bordas dos degraus
+   const flat=smooth(.74,.84,ny);c=mix3(c,MOSS,flat);if(n2>.8)c=mix3(c,DUST,flat*smooth(.8,.95,n2));
+   const edge=smooth(.7,.78,ny)*(1-smooth(.8,.86,ny));if(n>.72)c=mix3(c,CY,edge*.6);
+   // paredes íngremes: obsidiana fraturada
+   c=mix3(c,OBS,1-smooth(.38,.46,ny));
+   // pé da montanha mais escuro, cume um pouco mais claro (leitura da silhueta)
+   const hk=clamp(y/M.H,0,1.2),lum=K*(.75+.45*hk)*(.85+.3*n);cc.setXYZ(i,c[0]*lum,c[1]*lum,c[2]*lum);}cc.needsUpdate=true;}
  const m=new THREE.Mesh(g,obsMat);m.position.set(M.x,0,M.z);m.castShadow=m.receiveShadow=true;ROOT.add(m);
  // árvores no platô
- const top=M.R*M.tp*.8;for(let k=0,n=5+(R22()*5|0);k<n;k++){const a=R22()*6.283,r=Math.sqrt(R22())*top,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r;
-  if(TR22.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;TR22.push({x,y:mtnRaw(M,x,z)-.2,z,s:rr(.9,1.5),rot:R22()*6.283});}
- for(let k=0;k<1800;k++){const a=R22()*6.283,r=Math.sqrt(R22())*M.R*M.tp*.95,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r;GR22.push([x,mtnRaw(M,x,z),z]);}
+ {const _T=[];const top=M.R*M.tp*.8;for(let k=0,n=5+(R22()*5|0);k<n;k++){const a=R22()*6.283,r=Math.sqrt(R22())*top,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r;
+  if(_T.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;_T.push({x,z,s:rr(.9,1.5),rot:R22()*6.283});}
+  for(let k=0;k<1800;k++){R22();R22();}}
+ {const RT=mulberry32(Math.floor(M.seed*1e4)+7);
+  for(let k=0,n=0,want=8+(RT()*7|0);k<400&&n<want;k++){const a=RT()*6.283,r=Math.sqrt(RT())*M.R*.85,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r;
+   if(mtnRaw(M,x,z)<M.base+14||mtnSlope(M,x,z)>.45||TR22.some(t=>Math.hypot(t.x-x,t.z-z)<5))continue;TR22.push({x,y:mtnRaw(M,x,z)-.2,z,s:.9+RT()*.6,rot:RT()*6.283});n++;}
+  for(let k=0,n=0;k<6000&&n<1800;k++){const a=RT()*6.283,r=Math.sqrt(RT())*M.R*.95,x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r;if(mtnRaw(M,x,z)<M.base+8||mtnSlope(M,x,z)>.4)continue;GR22.push([x,mtnRaw(M,x,z),z]);n++;}}
  // cristais de obsidiana espetados nas encostas
  for(let k=0;k<14;k++){const a=R22()*6.283,r=M.R*rr(.3,.85),x=M.x+Math.cos(a)*r,z=M.z+Math.sin(a)*r,y=mtnRaw(M,x,z);
   CR22.push(m4.compose(p4.set(x,y-.5,z),q4.setFromEuler(e4.set(Math.cos(a)*rr(.2,.7),R22()*6,Math.sin(a)*rr(.2,.7))),s4.set(1,rr(1.4,2.4),1).multiplyScalar(rr(1.2,2.6))).clone());}}
 
 // =====================================================================
-//  3) ILHAS NOVAS — mais altas (200–330 m) e com corpo bem mais profundo
+//  3) ILHAS NOVAS — mais altas (290–430 m) e com corpo bem mais profundo
 // =====================================================================
 const NEWI=[];
-{for(let k=0;k<400&&NEWI.length<7;k++){const a=R22()*6.283,r=rr(170,540),x=Math.cos(a)*r,z=Math.sin(a)*r,I={x,z,y:rr(200,330),r:rr(32,62),depth:0,u22:1};I.depth=I.r*rr(1.9,2.6);
+{for(let k=0;k<400&&NEWI.length<7;k++){const a=R22()*6.283,r=rr(170,540),x=Math.cos(a)*r,z=Math.sin(a)*r,I={x,z,y:rr(290,430),r:rr(32,62),depth:0,u22:1};I.depth=I.r*rr(1.9,2.6);
   if(ISLANDS.some(J=>Math.hypot(J.x-x,J.z-z)<J.r+I.r+45))continue;if(MTN.some(M=>Math.hypot(M.x-x,M.z-z)<M.R+I.r))continue;
   NEWI.push(I);ISLANDS.push(I);}}
 let bodyMat=null,crysMat=null;XWORLD.traverse(o=>{const m=o.material;if(!m||!m.customProgramCacheKey)return;const k=m.customProgramCacheKey();if(k==='isBody21'&&!bodyMat)bodyMat=m;if(k==='isCrys'&&!crysMat)crysMat=m;});
