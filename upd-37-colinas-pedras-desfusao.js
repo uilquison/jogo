@@ -6,16 +6,16 @@
 //    Como mexem no HG, colisão, grama dinâmica e tudo que usa groundH acompanham sozinhos; árvores, flores
 //    e cristais que já estavam no chão sobem junto (instâncias e TREES). Fogem de rios, lagos, montanhas,
 //    estradas, portais, arena, nascentes, ruínas e das poças das cachoeiras.
-//  · PEDRAS DA BORDA: PE_CFG.n rochas de vários tamanhos (1,5 a 34 m) em volta da beirada do mapa, meio
-//    enterradas, com faixas de rocha e contorno violeta. Têm colisão (dá para pousar em cima e não dá para
-//    atravessar). Deixam livre a foz dos rios e o Mirante.
-//  · DESFUSÃO: dentro de um Rio de Shimmer, segurando uma arma fundida, aperte [E] duas vezes: a arma é
+//  · MURETA DA BORDA: anel contínuo e baixo (~3–5 m) de pedregulhos escuros em volta do mapa inteiro, em
+//    duas fileiras desencontradas logo antes da beirada (acompanha a beirada ângulo a ângulo). Tem colisão:
+//    segura quem anda, dá para pular por cima e pousar. Nos rios os pedregulhos afundam e a água passa.
+//  · DESFUSÃO: dentro de um Rio ou Lago de Shimmer, segurando uma arma fundida, aperte [E] duas vezes: a arma é
 //    lançada no rio, afunda, o Shimmer a desfaz e devolve as armas de origem (as 2 bases, ou as 3 fusões no
 //    caso da Eternidade). Cutscene de ~8 s (pulável). Dá para fundir de novo com a Vexis depois.
 // =====================================================================
 {
 const CO_CFG={n:12,R:[26,48],H:[10,24],rMin:150,rMax:530};
-const PE_CFG={n:280,rMin:528,rMax:612};
+const PE_CFG={rMin:528,rMax:612,inset:3};
 const R37=mulberry32(20261210),rr=(a,b)=>a+R37()*(b-a);
 const W22=window.W22||{LAKES:[],MTN:[]},W34=window.W34||null;
 const m4=new THREE.Matrix4(),p4=new V3(),q4=new THREE.Quaternion(),s4=new V3(),e4=new THREE.Euler();
@@ -87,28 +87,28 @@ const ROCKS=[];
  mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
   {vec3 vd=normalize(vViewPosition);float fr=pow(1.-abs(dot(normal,vd)),3.);totalEmissiveRadiance+=vec3(.51,.55,.97)*fr*.38;}`);};
  mat.customProgramCacheKey=()=>'rock37';
- const blocked=(x,z,R)=>{const a=Math.atan2(z,x);
-  if(W34){if(W34.PIER&&W34.PIER.x!==undefined&&Math.hypot(x-W34.PIER.x,z-W34.PIER.z)<R+40)return true;
-   for(const RV of W34.RIV){const e=RV.P[RV.P.length-1];if(Math.hypot(x-e[0],z-e[1])<R+40)return true;}
-   const q=W34.riverAt(x,z);if(q&&q.d<q.hw*2+R)return true;}
-  // o Mirante fica na direção do buraco negro
-  if(typeof BH_DIR!=='undefined'){const aN=Math.atan2(BH_DIR.z,BH_DIR.x);let d=Math.abs(a-aN-.075);d=Math.min(d,6.283-d);if(d<.11)return true;}
-  if(!xwClear(x,z,R))return true;
-  return ROCKS.some(o=>Math.hypot(o.x-x,o.z-z)<(o.rx+R)*.72);};
- // tamanhos: muitas pequenas, várias médias, algumas gigantes
- const size=()=>{const u=R37();return u<.5?rr(1.5,4.5):u<.85?rr(5,11):u<.97?rr(12,20):rr(22,34);};
+ // MURETA DE PEDREGULHOS: um anel contínuo e baixo em volta do mapa inteiro, logo antes da beirada.
+ // Para cada ângulo acha a beirada (último ponto com chão antes do abismo) e assenta duas fileiras
+ // desencontradas de pedregulhos (a de fora mais alta). Altura ~3–4,5 m: segura quem anda, dá para pular.
+ const rimAt=a=>{const c=Math.cos(a),s=Math.sin(a);let last=PE_CFG.rMin;for(let r=PE_CFG.rMin-60;r<=PE_CFG.rMax+120;r+=3){if(groundH(c*r,s*r)>-6)last=r;else if(r>last+18)break;}return last;};
+ const N=720,RIM=[];for(let i=0;i<N;i++)RIM.push(rimAt(i/N*6.283));
+ // suaviza a linha da beirada (sem dentes de serra)
+ const RS=RIM.map((_,i)=>{let a=0;for(let j=-4;j<=4;j++)a+=RIM[(i+j+N)%N];return a/9;});
+ const rimR=a=>{const f=((a/6.283)%1+1)%1*N,i=Math.floor(f),u=f-i;return lerp(RS[i%N],RS[(i+1)%N],u);};
  const per=geos.map(()=>[]);
- for(let k=0;k<PE_CFG.n*8&&ROCKS.length<PE_CFG.n;k++){const S=size(),a=R37()*6.283,r=rr(PE_CFG.rMin,PE_CFG.rMax)+(S>15?rr(-10,15):0),x=Math.cos(a)*r,z=Math.sin(a)*r;
-  if(blocked(x,z,S))continue;const g=groundH(x,z);if(g<-70)continue;
-  const rx=S*rr(.85,1.25),ry=S*rr(.55,1.05),rz=S*rr(.85,1.25),yaw=R37()*6.283,tilt=rr(-.18,.18);
-  // pedra encosta no chão mais baixo embaixo dela (a borda desce para o abismo)
-  let lo=g;for(let j=0;j<6;j++)lo=Math.min(lo,groundH(x+Math.cos(j*1.047)*rx*.7,z+Math.sin(j*1.047)*rz*.7));
-  const y=lo+ry*rr(.25,.5);const v=R37()*geos.length|0;
-  ROCKS.push({x,y,z,rx,ry,rz,R:Math.max(rx,rz)});per[v].push(m4.compose(p4.set(x,y,z),q4.setFromEuler(e4.set(tilt,yaw,tilt*.6)),s4.set(rx,ry,rz)).clone());}
+ const put=(x,z,S,hk)=>{const rx=S*rr(.95,1.25),ry=S*hk*rr(.85,1.1),rz=S*rr(.95,1.25),yaw=R37()*6.283,tilt=rr(-.12,.12);
+  let lo=groundH(x,z);for(let j=0;j<6;j++)lo=Math.min(lo,groundH(x+Math.cos(j*1.047)*rx*.7,z+Math.sin(j*1.047)*rz*.7));if(lo<-40)return;
+  // dentro dos rios o pedregulho afunda mais (a água passa por cima e entre as pedras)
+  let sink=.38;if(W34){const q=W34.riverAt(x,z);if(q&&q.d<q.hw*1.2)sink=.05;}
+  const y=lo+ry*sink;const v=R37()*geos.length|0;
+  ROCKS.push({x,y,z,rx,ry,rz,R:Math.max(rx,rz)});per[v].push(m4.compose(p4.set(x,y,z),q4.setFromEuler(e4.set(tilt,yaw,tilt*.6)),s4.set(rx,ry,rz)).clone());};
+ // as duas fileiras passam de 2,5 m acima do chão (abaixo disso o jogador subiria andando)
+ for(const row of [{off:-PE_CFG.inset,S:[2.4,3.4],hk:1,step:1.5},{off:-PE_CFG.inset-4.2,S:[2,2.8],hk:1.1,step:1.6}]){
+  let a=R37()*.01;while(a<6.283){const r=rimR(a)+row.off,S=rr(row.S[0],row.S[1]);put(Math.cos(a)*r+rr(-.6,.6),Math.sin(a)*r+rr(-.6,.6),S,row.hk);a+=S*row.step/Math.max(r,1);}}
  per.forEach((L,v)=>{if(!L.length)return;const im=new THREE.InstancedMesh(geos[v],mat,L.length);L.forEach((M,i)=>im.setMatrixAt(i,M));im.castShadow=im.receiveShadow=true;im.userData.u37=1;
   im.computeBoundingSphere&&im.computeBoundingSphere();im.frustumCulled=false;ROOT.add(im);});
- // seixos soltos em volta das grandes
- {const L=[];ROCKS.filter(o=>o.R>10).forEach(o=>{for(let k=0;k<6;k++){const a=R37()*6.283,d=o.R*rr(1,1.6),x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d,s=rr(.5,1.6);
+ // seixos soltos no pé da mureta (lado de dentro)
+ {const L=[];ROCKS.filter((o,i)=>i%5===0).forEach(o=>{for(let k=0;k<2;k++){const a=R37()*6.283,d=o.R*rr(1,1.6),x=o.x+Math.cos(a)*d,z=o.z+Math.sin(a)*d,s=rr(.5,1.6);
    L.push(m4.compose(p4.set(x,groundH(x,z)+s*.2,z),q4.setFromEuler(e4.set(R37()*3,R37()*3,R37()*3)),s4.set(s,s*.7,s)).clone());}});
   if(L.length){const im=new THREE.InstancedMesh(geos[0],mat,L.length);L.forEach((M,i)=>im.setMatrixAt(i,M));im.userData.u37=1;im.frustumCulled=false;ROOT.add(im);}}}
 // colisão por elipsoide: topo para pousar e empurrão para os lados
@@ -130,7 +130,9 @@ const rockTop=(o,x,z)=>{const u=(x-o.x)/o.rx,v=(z-o.z)/o.rz,q=1-u*u-v*v;return q
 const DF={armT:0,hintT:0,busy:false};
 const fusedOf=w=>{if(w<8||w>11)return null;const F=U_FUS[w-8];return F&&U_OWN(F.k)?F:null;};
 const partsOf=F=>F.k==='eter'?[8,9,10]:F.need.slice();
-const inShimmer=()=>{if(!W34)return null;const q=W34.riverAt(P.pos.x,P.pos.z);return q&&q.d<q.hw&&P.pos.y<q.L+3?{L:q.L,d:q.d,hw:q.hw}:null;};
+// dentro de um Rio de Shimmer (upd-34) ou de um Lago de Shimmer (upd-22)
+const inShimmer=()=>{if(W34){const q=W34.riverAt(P.pos.x,P.pos.z);if(q&&q.d<q.hw&&P.pos.y<q.L+3)return {L:q.L,d:q.d,hw:q.hw};}
+ for(const K of W22.LAKES){const d=Math.hypot(P.pos.x-K.x,P.pos.z-K.z);if(d<K.R*.98&&P.pos.y<K.L+3)return {L:K.L,d,hw:K.R,lake:true};}return null;};
 const nearSpring=()=>W34&&W34.SPRINGS.some(S=>Math.hypot(P.pos.x-S.x,P.pos.z-S.z)<10);
 function unfuse(F){LS.set('fusao_'+F.k,'0');uSlots();const L=partsOf(F);setWeapon(L[0],true);
  toast('DESFUSÃO<small>'+L.map(i=>WEAP[i].name.split(' — ')[0]).join(' · ')+' voltaram · funda de novo com a Vexis quando quiser</small>',4.5);}
@@ -178,7 +180,7 @@ function unfuseCine(F,q){const w=P.weapon,col=F.col,parts=partsOf(F),surf=q.L+.1
     col1.material.opacity=.5*(1-k);for(let j=0;j<3;j++){const a=rnd(0,6.283);emit(tgt.x+Math.cos(a)*3,surf+.2,tgt.z+Math.sin(a)*3,0,rnd(4,12),0,pc(),.35,1.1,-2,.5);}},
    cam(k,t,O,L){L.set(tgt.x,surf+2.2,tgt.z);const a=Math.atan2(-f.z,-f.x)+.7+k*.8,R=7.5+k;O.set(tgt.x+Math.cos(a)*R,surf+1.2+k*1.4,tgt.z+Math.sin(a)*R);}},
   // 5) voltam para a mão
-  {d:1.5,fov:55,on(){cineSub&&cineSub(null);cineCard('DESFUSÃO',F.name.split(' — ')[0],'devolvida pelo Rio de Shimmer');sfx('chime');},
+  {d:1.5,fov:55,on(){cineSub&&cineSub(null);cineCard('DESFUSÃO',F.name.split(' — ')[0],'devolvida pelo '+(q.lake?'Lago':'Rio')+' de Shimmer');sfx('chime');},
    upd(dt,t,k){const h=handPos(),e=ease(k);outs.forEach((g,j)=>{if(!g.userData.p0)g.userData.p0=g.position.clone();g.position.lerpVectors(g.userData.p0,h,e);g.scale.setScalar(1.35-e*.9);g.rotation.y+=dt*5;if(k>.92)g.visible=false;
      if(Math.random()<.5)emit(g.position.x,g.position.y,g.position.z,0,0,0,pc(),.25,.4,0,1);});},
    cam(k,t,O,L){L.copy(P.pos).add(tmpA.set(0,1.5,0));O.copy(P.pos).addScaledVector(f,3.8).addScaledVector(side,-2);O.y=Math.max(P.pos.y+2,surf+1);}}];
@@ -189,7 +191,7 @@ function tryUnfuse(){if(DF.busy||CN.on||P.dead||G.boss&&G.boss.active)return fal
  DF.armT=0;try{unfuseCine(F,q);}catch(e){console.warn('desfusão 37:',e);cleanup();DF.busy=false;unfuse(F);}return true;}
 addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.repeat||!started||paused||voidMode)return;if(nearSpring())return;if(tryUnfuse()){e.stopImmediatePropagation();e.preventDefault();}},true);
 U_TICKS.push(function w37Tick(dt){if(DF.armT>0)DF.armT-=dt;DF.hintT-=dt;
- if(DF.hintT<=0&&!DF.busy&&!(G.boss&&G.boss.active)&&fusedOf(P.weapon)&&inShimmer()&&!nearSpring()){DF.hintT=40;toast('RIO DE SHIMMER<small>[E] lançar a arma fundida no rio e desfazer a fusão</small>',3.5);}});
+ if(DF.hintT<=0&&!DF.busy&&!(G.boss&&G.boss.active)&&fusedOf(P.weapon)&&!nearSpring()){const q=inShimmer();if(q){DF.hintT=40;const w=q.lake?'LAGO':'RIO';toast(w+' DE SHIMMER<small>[E] lançar a arma fundida no '+w.toLowerCase()+' e desfazer a fusão</small>',3.5);}}});
 
 window.W37={HILLS,ROCKS,hillsAt,unfuse:()=>{const F=fusedOf(P.weapon);if(F){const q=inShimmer()||{L:P.pos.y-.15};unfuseCine(F,q);}},tryUnfuse};
 }
