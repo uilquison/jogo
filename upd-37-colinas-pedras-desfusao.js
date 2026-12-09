@@ -156,7 +156,7 @@ function unfuseCine(F,q){const w=P.weapon,col=F.col,parts=partsOf(F),surf=q.L+.1
  P.facing=Math.atan2(f.x,f.z);player.rotation.y=P.facing;P.headLook=tgt.clone();
  const shots=[
   // 1) ergue a arma
-  {d:1.3,fov:52,on(){sfx('whoosh',.5);tone('sine',140,280,1.3,.08,AU.rev);cineSub&&cineSub('O Shimmer aceita o que foi unido... e o desfaz.');},
+  {d:1.3,fov:52,on(){sfx('whoosh',.5);tone('sine',140,280,1.3,.08,AU.rev);cineSub&&cineSub('SHIMMER','O Shimmer aceita o que foi unido... e o desfaz.');},
    upd(dt,t,k){if(Math.random()<.6){const h=handPos();emit(h.x,h.y,h.z,rnd(-1,1),rnd(.5,2),rnd(-1,1),col,.3,.7,0,1);}},
    cam(k,t,O,L){L.copy(P.pos).add(tmpA.set(0,1.6,0));O.copy(P.pos).addScaledVector(f,3.4).addScaledVector(side,1.6);O.y=Math.max(P.pos.y+1.2,surf+.8);}},
   // 2) lança no rio (arco girando com rastro prismático)
