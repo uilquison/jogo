@@ -11,7 +11,8 @@
 //  · Regras da arena: sucção ao norte, arrasto se parado 1,5 s, Fenda de Espaguetificação (anti-camp 2,5 s),
 //    escudo quebra no 2º impacto pesado (4,5 s), voo alto gasta 2,5×.
 //  · Barra de vida própria (#omBar) e música em arquivo musicas/omega-tema.m4a com filtros dinâmicos.
-//  Desbloqueio: Protocolo do Horizonte Zero (Fragmentos Áuricos = "Fusões"). Modelo: omega-model.js.
+//  Desbloqueio: os 3 finais (A, B e Final 00), os 8 troféus e os 8 pets dos chefes, a Eternidade em mãos; então ir à borda do
+//  mapa e olhar para o buraco negro do céu por 3 s (OM_CFG.gazeT). Modelo: omega-model.js.
 // =====================================================================
 const OM_CFG={hp:1e9,def:.30,dmgMul:1.15,wallCut:30e6,quasarCut:40e6,mirCut:8e6,
  S:1100,SA:.8,base:[0,PLAT_Y-245,-560],lean:.16,leanZ:120,anchor:[0,PLAT_Y+8,-PLAT_R+3],anchorR:7.5,handR:24,fogK:.3,reach:600,
@@ -21,7 +22,7 @@ const OM_CFG={hp:1e9,def:.30,dmgMul:1.15,wallCut:30e6,quasarCut:40e6,mirCut:8e6,
  shieldHits:2,shieldLock:4.5,upper:PLAT_Y+36,flyDrain:2.5,ceil:30,
  gravEvery:14,gravDur:6,wipeFirst:45,wipeEvery:45,wipeDur:6,wipeDmg:18e6,
  flame:.20,ringFly:2.2,frenzyCd:.5,laserH:7.2,
- need:5000,cost:3000,holdT:10,orbT:45,reward:4000,death:5.5,trans:4,
+ need:5000,cost:3000,holdT:10,orbT:45,gazeT:3,reward:4000,death:5.5,trans:4,
  mus:{path:'musicas/omega-tema.m4a',vol:.8,f1:[0,.5],f2:[.5,1],semi:[.7,1],lp:280,pitch:1.04}};
 RBAL.boss.omega=[OM_CFG.hp,OM_CFG.def,'Horizonte Encarnado'];
 TRACKS.omega={bpm:84,root:31,kick:1,hat:1,bass:2,pad:1,arp:1,prog:[0,1,-2,-1]};// reserva procedural (sem o arquivo)
@@ -113,11 +114,14 @@ const omPr=document.createElement('div');omPr.style.cssText='position:fixed;left
 omPr.innerHTML='ASCENDA<br><span style="font:700 13px/2 ui-monospace,monospace;letter-spacing:.3em;color:#e9d5ff">PRESSIONE [H] · A ETERNIDADE DESPERTA O SOBERANO DO VAZIO</span>';document.body.appendChild(omPr);
 function omPrompt(on){omPr.style.opacity=on?1:0;if(on)omPr.animate([{filter:'brightness(1)'},{filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:1400,iterations:Infinity});else omPr.getAnimations().forEach(a=>a.cancel());}
 addEventListener('keydown',e=>{if(OM.waitH&&CN.on&&e.code==='KeyH'&&!e.repeat){OM.waitH=0;omPrompt(false);sfx('stinger');cineNext();}});
-// requisitos para desafiar a Singularidade (último passo do protocolo)
-function omReq(){const m=[];if(END.cycle<2)m.push('o 2º ciclo');if(P.weapon!==11)m.push('a Eternidade empunhada');
- const rf=typeof U_RF!=='undefined'&&U_RF[11];if(!rf||rf.p!==U_BEST)m.push('a Eternidade reforjada como Primordial');
- if(Object.keys(UPG_DEF).some(k=>UPG[k]<UPG_DEF[k].max))m.push('todas as melhorias permanentes no máximo');
- if(Object.keys(POT).some(k=>!(POT[k]>0)))m.push('as 3 poções da Aurelia ativas');return m;}
+// requisitos para desafiar a Singularidade: os 3 finais, os 8 troféus e os 8 pets dos chefes e a Eternidade em mãos
+// (os finais ficam gravados em final_a / final_b / final_00, ver o fim deste arquivo; o Desfecho A também conta pelo Final Bom já salvo)
+const OM_FINS=[['a','Desfecho A (devolver a Glaive)'],['b','Desfecho B (recusar)'],['00','Final 00']];
+const omEnd=k=>LS.get('final_'+k)==='1'||k==='a'&&typeof goodEndingDone==='function'&&goodEndingDone();
+function omReq(){const m=[];const f=OM_FINS.filter(([k])=>!omEnd(k)).map(x=>x[1]);if(f.length)m.push('finais: '+f.join(', '));
+ let tr=0,pe=0;for(let i=0;i<8;i++){if(LS.get('trofeu_'+i)!=='1')tr++;if(LS.get('pet_'+i)!=='1')pe++;}
+ if(tr)m.push(tr+(tr>1?' troféus':' troféu'));if(pe)m.push(pe+(pe>1?' pets':' pet'));
+ if(P.weapon!==11)m.push('a Eternidade em mãos');return m;}
 
 // =====================================================================
 //  O CHEFE
@@ -628,48 +632,36 @@ function omRingKill(){if(OMU.ring){uKill(OMU.ring.g);OMU.ring=null;}}
 function omSay(s){if(OMU.msg===s)return;OMU.msg=s;omHud.innerHTML=s;omHud.style.opacity=s?1:0;}
 function omAnyInput(){if(mouseL||mouseR)return true;for(const k in keys)if(keys[k])return true;return false;}
 const omCamDir=new V3();
+// na borda do mapa: a uns 30 m do abismo (o chão some logo à frente, para fora)
+function omAtEdge(){const r=Math.hypot(P.pos.x,P.pos.z);if(r<200)return false;const ox=P.pos.x/r,oz=P.pos.z/r;
+ for(let d=4;d<=32;d+=4)if(groundH(P.pos.x+ox*d,P.pos.z+oz*d)<-40)return true;return false;}
 U_TICKS.push(function omProto(dt){
  const free=started&&!CN.on&&!P.dead&&!isBossFightActive()&&!(typeof MEM!=='undefined'&&MEM.inside);
- if(!free){omSay('');if(OMU.armed&&!G.boss){OMU.reset();}return;}
- const sh=ECO.shards,t=clock.elapsedTime;
- // 0) o Horizonte só observa quem já está no 2º ciclo
- if(END.cycle<2){omSay('');omOrbsKill();omRingKill();return;}
- // 1) 5000 Fusões (Fragmentos Áuricos)
- if(!omHas('nucleo')){omOrbsKill();omRingKill();if(sh<OM_CFG.need){omSay('');return;}
-  if(!OMU.hint){OMU.hint=1;toast('O HORIZONTE OBSERVA…<small>5000 Fusões. Na borda voltada ao buraco negro do céu, defenda-se imóvel diante dele.</small>',5);}
-  // 2) bloquear 10 s parado na borda, encarando o buraco negro: o domo absorve 3 pulsos violetas
-  const f=v3(BH_DIR.x,0,BH_DIR.z).normalize(),r=Math.hypot(P.pos.x,P.pos.z);camera.getWorldDirection(omCamDir);
-  const ok=r>PLAT_R-14&&(P.pos.x*f.x+P.pos.z*f.z)/Math.max(r,1)>.85&&omCamDir.dot(BH_DIR)>.7&&mouseR&&Math.hypot(P.vel.x,P.vel.z)<1.5&&P.onGround;
-  OMU.hold=ok?OMU.hold+dt:Math.max(0,OMU.hold-dt*2);if(OMU.hold<=0)OMU.pulses=0;
-  const pc=Math.min(3,Math.floor(OMU.hold/(OM_CFG.holdT/3)));if(pc>OMU.pulses){OMU.pulses=pc;const q=pChest(new V3());ringFx(q,OM_V,10,.6,true);dfNova(q,OM_V,12,1,.4,.8);tone('sine',140,70,.5,.2,AU.rev);dmgText(tmpA.copy(P.pos).setY(P.pos.y+3),'PULSO ABSORVIDO '+pc+'/3','info');}
-  if(OMU.hold>0){omSay('PROTOCOLO DO HORIZONTE ZERO<br>sincronizando com o horizonte… '+Math.floor(OMU.hold/OM_CFG.holdT*100)+'%');shake=Math.max(shake,OMU.hold*.03);if(Math.random()<.6){const a=rnd(0,6.283);emit(P.pos.x+Math.cos(a)*3,P.pos.y+rnd(0,3),P.pos.z+Math.sin(a)*3,-Math.cos(a)*2,1,-Math.sin(a)*2,OM_V,.5,.8);}}else omSay('');
-  if(OMU.hold>=OM_CFG.holdT){LS.set('omega_nucleo','1');OMU.hold=0;OMU.pulses=0;burst(pChest(new V3()),OM_V,80,14,.8,1);flash(.5,.8);sfx('stinger');omSay('');
-   toast('NÚCLEO DE HORIZONTE INSTÁVEL<small>três luzes violetas despertaram sob as ilhas flutuantes · 45 s depois de tocar a primeira</small>',5);}
-  return;}
- // 3) três orbes sob as ilhas em 45 s
- if(!omHas('chave')){omRingKill();omOrbsBuild();OMU.orbs.forEach((o,i)=>{o.g.visible=!o.got;o.g.rotation.y+=dt;o.g.children[0].scale.setScalar(1+.15*Math.sin(t*4+i));});
-  const n=OMU.orbs.filter(o=>o.got).length;if(n){OMU.orbT-=dt;omSay('CHAVE DE DISTORÇÃO · '+n+'/3 · '+Math.max(0,Math.ceil(OMU.orbT))+' s');if(OMU.orbT<=0){OMU.orbs.forEach(o=>o.got=false);omSay('');toast('A DISTORÇÃO SE DESFEZ<small>toque as 3 luzes em menos de 45 s</small>',2.5);}}
-  for(const o of OMU.orbs)if(!o.got&&P.pos.distanceTo(o.p)<5){if(!n)OMU.orbT=OM_CFG.orbT;o.got=true;burst(o.p,OM_V,50,12,.6,1);sfx('chime');
-   if(OMU.orbs.every(q=>q.got)){LS.set('omega_chave','1');omOrbsKill();omSay('');flash(.5,.8);sfx('stinger');toast('CHAVE DE DISTORÇÃO GRAVITACIONAL<small>um anel rosa-dourado surgiu à direita do céu · atravesse o centro com um dash aéreo</small>',5);}}
-  return;}
- // 4) dash aéreo pelo centro do anel (consome 3000)
- if(!omHas('selo')){omRingBuild();const R=OMU.ring;R.g.rotation.z+=dt*.6;const d=P.pos.distanceTo(R.c);if(d<40)omSay('ANEL DO HORIZONTE<br>dash aéreo pelo centro · consome '+OM_CFG.cost+' Fusões');else omSay('');
-  if(d<5&&P.dashT>0&&!P.onGround){if(ECO.shards>=OM_CFG.cost){ECO.shards-=OM_CFG.cost;shardsSave();LS.set('omega_selo','1');omRingKill();omSay('');burst(R.c,C(3,1,2),90,18,.8,1.2);flash(.7,1);sfx('stinger');
-    toast('SELO ÔMEGA: HORIZONTE ENCARNADO (0xOMEGA)<small>empunhe a Eternidade Primordial, com todas as melhorias e as 3 poções ativas · voe rumo ao buraco negro do céu… e então solte tudo · na chegada, ascenda [H]</small>',5);}else if(!OMU.warn||t-OMU.warn>3){OMU.warn=t;toast('FUSÕES INSUFICIENTES<small>o anel exige '+OM_CFG.cost+'</small>',2);}}
-  return;}
- omRingKill();
- // 5) voar rumo ao buraco negro até a tela tremer e a música parar; então soltar todos os controles por 3 s
+ if(!free){omSay('');OMU.hold=0;return;}
+ omOrbsKill();omRingKill();
+ // fique na borda do mapa e olhe para o buraco negro do céu: com tudo cumprido, ele te chama em 3 s
  camera.getWorldDirection(omCamDir);
+ const gaze=omAtEdge()&&omCamDir.dot(BH_DIR)>.8;
+ if(!gaze){OMU.hold=Math.max(0,OMU.hold-dt*2);if(OMU.hold<=0)omSay('');return;}
  const miss=omReq();
- if(miss.length){if(OMU.armed){OMU.reset();setMusic("calm");}OMU.call=0;const nearBH=P.pos.y>PLAT_Y+30&&!P.onGround&&omCamDir.dot(BH_DIR)>.85;omSay(nearBH?"O HORIZONTE NÃO TE RECONHECE<br><small>falta: "+miss.join(' · ')+"</small>":"");return;}
- if(!OMU.armed){const toward=P.pos.y>PLAT_Y+30&&!P.onGround&&(P.vel.dot(BH_DIR)>4||omCamDir.dot(BH_DIR)>.85&&P.flying);OMU.call=toward?OMU.call+dt:Math.max(0,OMU.call-dt*.5);
-  if(OMU.call>0){shake=Math.max(shake,OMU.call*.35);if(Math.random()<OMU.call*.2)glitchScreen(.08);}
-  if(OMU.call>=4){OMU.armed=12;OMU.idle=0;setMusic(null);tone('sine',50,30,2,.3);flash(.3,1);omSay('. . .');}}
- else{OMU.armed-=dt;shake=Math.max(shake,.25);OMU.idle=omAnyInput()?0:OMU.idle+dt;if(OMU.idle>.4)omSay('. . . '+Math.min(3,OMU.idle).toFixed(1));
-  if(OMU.idle>=3){omSay('');OMU.reset();omBegin();return;}if(OMU.armed<=0){OMU.reset();omSay('');setMusic('calm');}}});
+ // só fala com quem já empunha a Eternidade (o resto do mundo nem sabe que ele existe)
+ if(miss.length){OMU.hold=0;omSay(P.weapon===11?'O HORIZONTE NÃO TE RECONHECE<br><small>falta: '+miss.join(' · ')+'</small>':'');return;}
+ if(!OMU.hint){OMU.hint=1;sfx('stinger');}
+ OMU.hold+=dt;const k=Math.min(1,OMU.hold/OM_CFG.gazeT);
+ omSay('O HORIZONTE TE RECONHECE<br><small>não desvie o olhar… '+Math.floor(k*100)+'%</small>');
+ shake=Math.max(shake,k*.45);if(Math.random()<k*.25)glitchScreen(.06);
+ if(Math.random()<.7){const a=rnd(0,6.283);emit(P.pos.x+Math.cos(a)*3,P.pos.y+rnd(0,3),P.pos.z+Math.sin(a)*3,BH_DIR.x*6,BH_DIR.y*6+1,BH_DIR.z*6,OM_V,.5,.9);}
+ if(OMU.hold>=OM_CFG.gazeT){OMU.reset();omSay('');setMusic(null);flash(.4,1);omBegin();}});
 // ?omega=1 · libera o protocolo e invoca direto (teste)
 if(new URLSearchParams(location.search).has('omega')){LS.set('omega_nucleo','1');LS.set('omega_chave','1');LS.set('omega_selo','1');if(ECO.shards<OM_CFG.need){ECO.shards=OM_CFG.need;shardsSave();}
  let n=0;const iv=setInterval(()=>{n++;const intro=typeof U17!=='undefined'&&(U17.pro||U17.ini);if(started&&!CN.on&&!intro&&!G.boss&&n>20){clearInterval(iv);omBegin();}if(n>2400)clearInterval(iv);},100);}
 // a Ascensão não se esgota durante a luta contra a Singularidade (só cai se trocar de arma)
 U_TICKS.push(function omAsc(){if(G.boss===OM.B&&OM.B&&!OM.B.dying&&typeof ASC!=="undefined"&&ASC.on)ASC.t=Math.max(ASC.t,30);});
 window.U33=true;
+// os finais ficam gravados para o requisito da Singularidade (antes só o Final Bom era salvo)
+// (vigia END.phase em vez de embrulhar as funções: o f0Start do upd-5 é local ao bloco dele e é chamado por nome lá dentro)
+{const FIN={NORMAL_ENDING:'a',XEROC_REFUSED:'b',FINAL_00:'00'};let last='';
+ const chk=()=>{const ph=typeof END!=='undefined'&&END.phase;if(ph===last)return;last=ph;const k=FIN[ph];if(k)LS.set('final_'+k,'1');};
+ const rv=renderViews;renderViews=function(){try{chk();}catch(e){}return rv.apply(this,arguments);};}
+// ?finais=1 marca os 3 finais (teste do requisito)
+if(new URLSearchParams(location.search).has('finais'))['a','b','00'].forEach(k=>LS.set('final_'+k,'1'));
