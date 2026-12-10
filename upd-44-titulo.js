@@ -157,7 +157,7 @@ qa('.seg').forEach(s=>s.querySelectorAll('button').forEach(b=>b.onclick=()=>{con
 
 // volume das faixas em arquivo (<audio>): multiplica o volume pedido pelo Geral × Música
 const VD=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'volume'),WANT=new WeakMap(),MEDIA=new Set();
-const musMul=()=>CFG.master/100*CFG.music/100;
+const musMul=()=>CFG.master/100*CFG.music/100*(window.U44MUF===undefined?1:window.U44MUF);// U44MUF: abafamento na pausa (upd-45)
 if(VD&&VD.set)Object.defineProperty(HTMLMediaElement.prototype,'volume',{configurable:true,enumerable:true,
  get(){return WANT.has(this)?WANT.get(this):VD.get.call(this);},
  set(v){v=Math.min(1,Math.max(0,+v||0));WANT.set(this,v);MEDIA.add(this);VD.set.call(this,Math.min(1,v*musMul()));}});
@@ -174,7 +174,7 @@ function apply(){applyAudio();document.body.classList.toggle('n44c',CFG.dmg==='c
 // limite de FPS
 {const f0=frame;let lastF=0;frame=function(){const cap=CFG.fps;if(cap>0){const now=performance.now();if(now-lastF<1000/cap-1.5){requestAnimationFrame(frame);return;}lastF=now;}return f0.apply(this,arguments);};}
 // tremor de câmera
-const wrapShake=(fn,dec)=>function(dt){const f=CFG.shake/100;if(f>=.999)return fn.apply(this,arguments);const s=shake;shake=s*f;const r=fn.apply(this,arguments);shake=f>.001?shake/f:Math.max(0,s-(dt||0)*dec);return r;};
+const wrapShake=(fn,dec)=>function(dt){const f=CFG.shake/100;if(Math.abs(f-1)<.001)return fn.apply(this,arguments);const s=shake;shake=s*f;const r=fn.apply(this,arguments);shake=f>.001?shake/f:Math.max(0,s-(dt||0)*dec);return r;};
 updateCamera=wrapShake(updateCamera,2.5);updateCine=wrapShake(updateCine,2.2);
 // hit-stop + comandos travados durante o blend de entrada
 {const g0=gameFrame;gameFrame=function(dt){if(!CFG.hitstop)hitStop=0;
@@ -273,4 +273,6 @@ function reveal(){root.classList.add('in');}
 if(window.L44&&!L44.done){addEventListener('l44reveal',reveal,{once:true});}else{const iv=setInterval(()=>{if(!$('goBtn').disabled){clearInterval(iv);reveal();}},100);}
 // aplica de novo depois do onload (rios do upd-41 e pixel ratio já prontos)
 addEventListener('load',()=>setTimeout(()=>{lastShim=null;lastRes=null;apply();},50));
+// o menu de pausa (upd-45) usa estas mesmas configurações
+window.U44={CFG,DEF,save,apply,syncUI,applyAudio};
 }
