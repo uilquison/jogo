@@ -95,33 +95,69 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 #weapons #w11{background:linear-gradient(180deg,rgba(49,16,66,.92),rgba(15,7,28,.94))!important;border-color:#f472b6!important}
 
 /* ===== menu de pausa em abas ===== */
-#pause{background:rgba(6,3,15,.72)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#pause .card.p45{position:relative;width:min(560px,94vw);max-height:92vh;overflow-y:auto;overflow-x:hidden;padding:24px 26px 22px!important;text-align:left;background:rgba(11,7,24,.9)!important;border:1px solid #7c3aed!important;box-shadow:0 0 22px rgba(88,28,135,.5),inset 0 0 14px rgba(124,58,237,.22)!important;color:#f3e8ff;font-family:var(--body,'Segoe UI',sans-serif);scrollbar-width:thin;scrollbar-color:#6d28d9 transparent}
-#pause .p45 .hd{text-align:center;margin-bottom:14px}
-#pause .p45 h1{margin:0;font:700 30px/1 var(--display,serif)!important;letter-spacing:.26em;color:#fff;text-shadow:0 0 16px rgba(168,85,247,.85)}
-#pause .p45 .hd p{margin:6px 0 0;font-size:13px;color:#c4b5fd}
-#pause .p45 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px}
-#pause .p45 .tab{background:rgba(24,14,48,.8);border:1px solid rgba(124,58,237,.45);color:#c4b5fd;padding:9px 4px;font:700 11px/1 var(--display,monospace);letter-spacing:.14em;cursor:pointer}
-#pause .p45 .tab:hover{color:#fff;border-color:#a78bfa}
-#pause .p45 .tab.on{background:rgba(124,58,237,.35);border-color:#fbbf24;color:#fff}
-#pause .p45 .pn{display:none;flex-direction:column;gap:9px}
+#pause{display:block!important;place-items:unset;background:none!important;padding:0!important;overflow:hidden}
+#pause[hidden]{display:none!important}
+#pause .p45sm{position:absolute;inset:0;pointer-events:none;background:rgba(4,1,10,.35);backdrop-filter:blur(6px) saturate(.8);-webkit-backdrop-filter:blur(6px) saturate(.8)}
+#pause .p45sm::before,#pause .p45sm::after{content:"";position:absolute;left:-12vw;top:-10vh;width:74vw;height:120vh;filter:blur(38px);
+ background:radial-gradient(42% 30% at 30% 22%,rgba(59,15,112,.9),transparent 70%),radial-gradient(38% 34% at 22% 62%,rgba(28,10,54,.95),transparent 72%),radial-gradient(30% 26% at 46% 82%,rgba(91,33,182,.55),transparent 70%),radial-gradient(60% 60% at 18% 50%,rgba(6,2,14,.96),transparent 80%);
+ animation:p45dr 9s ease-in-out infinite alternate}
+#pause .p45sm::after{opacity:.65;animation-duration:13s;animation-direction:alternate-reverse;
+ background:radial-gradient(26% 20% at 52% 30%,rgba(124,58,237,.45),transparent 70%),radial-gradient(24% 22% at 40% 70%,rgba(76,29,149,.6),transparent 70%),radial-gradient(18% 14% at 60% 55%,rgba(168,85,247,.25),transparent 70%)}
+@keyframes p45dr{to{translate:3vw -2vh;scale:1.06}}
+#pause .p45sm i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,1,10,.7) 0%,rgba(4,1,10,.45) 26%,rgba(4,1,10,0) 48%)}
+#pause .card.p45{position:absolute!important;left:max(4.2vw,28px);top:50%;translate:0 -50%;width:min(31vw,540px);min-width:360px;max-width:none!important;max-height:94vh;overflow-y:auto;overflow-x:hidden;padding:6px 14px 6px 4px!important;
+ text-align:center;background:none!important;border:0!important;box-shadow:none!important;color:#e9e2ff;font-family:var(--body,'Segoe UI',sans-serif);scrollbar-width:thin;scrollbar-color:#6d28d9 transparent;animation:p45in .45s cubic-bezier(.16,1,.3,1)}
+#pause .card.p45::before,#pause .card.p45::after{display:none!important;content:none!important}
+@keyframes p45in{from{opacity:0;translate:-30px -50%}}
+#pause .p45 .tg{display:flex;align-items:center;gap:12px;width:100%;font:700 11px/1 var(--display);letter-spacing:.38em;color:#e9c46a;text-shadow:0 0 10px rgba(251,191,36,.4);white-space:nowrap}
+#pause .p45 .tg i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9a24d);position:relative}
+#pause .p45 .tg i:last-child{background:linear-gradient(90deg,#c9a24d,transparent)}
+#pause .p45 .tg i::after{content:"";position:absolute;top:-3px;width:6px;height:6px;background:#fbbf24;transform:rotate(45deg);box-shadow:0 0 6px #fbbf24}
+#pause .p45 .tg i:first-child::after{right:-1px}#pause .p45 .tg i:last-child::after{left:-1px}
+#pause .p45 h1{margin:16px 0 4px;font:700 46px/1 var(--display)!important;letter-spacing:.24em;color:#fff;text-shadow:0 0 22px rgba(168,85,247,.9),0 0 4px #c4b5fd}
+#pause .p45 .sb{font:italic 600 22px/1.1 var(--serif,Georgia,serif);letter-spacing:.1em;background:linear-gradient(180deg,#fff7d6,#fbbf24 55%,#b7791f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(251,191,36,.4))}
+#pause .p45 .rd{display:flex;align-items:center;gap:8px;width:80%;margin:14px auto 16px}
+#pause .p45 .rd i{flex:1;height:1px;background:linear-gradient(90deg,transparent,#c9a24d,transparent)}
+#pause .p45 .rd b{width:9px;height:9px;transform:rotate(45deg);border:1px solid #fbbf24;box-shadow:0 0 8px #fbbf24}
+#pause .p45 .rd b+b{width:5px;height:5px;background:#fbbf24}
+#pause .p45 .tabs{display:flex;justify-content:center;flex-wrap:wrap;gap:0;margin-bottom:12px}
+#pause .p45 .tab{position:relative;background:none;border:0;cursor:pointer;font:700 12px/1 var(--display);letter-spacing:.26em;color:rgba(233,224,255,.6);padding:10px 24px;transition:color .2s,text-shadow .2s}
+#pause .p45 .tab::before,#pause .p45 .tab::after{content:"";position:absolute;top:50%;width:5px;height:5px;margin-top:-3px;border:1px solid #c9a24d;transform:rotate(45deg);transition:transform .35s cubic-bezier(.16,1,.3,1),background .2s,box-shadow .2s;opacity:.7}
+#pause .p45 .tab::before{left:8px}#pause .p45 .tab::after{right:8px}
+#pause .p45 .tab:hover{color:#fff;text-shadow:0 0 12px rgba(168,85,247,.9)}
+#pause .p45 .tab.on{color:#fde68a;text-shadow:0 0 12px rgba(251,191,36,.6)}
+#pause .p45 .tab.on::before,#pause .p45 .tab.on::after{transform:rotate(225deg);background:#fbbf24;box-shadow:0 0 8px #fbbf24;opacity:1}
+#pause .p45 .pn{display:none;flex-direction:column;gap:0;text-align:left;animation:p45pn .35s cubic-bezier(.16,1,.3,1)}
 #pause .p45 .pn.on{display:flex}
-#pause .p45 .cb{width:100%;padding:12px;background:rgba(30,17,62,.85);border:1px solid #7c3aed;color:#fff;font:700 12px/1 var(--display,monospace);letter-spacing:.18em;cursor:pointer;transition:background .15s,border-color .15s;margin:0}
-#pause .p45 .cb:hover{background:rgba(124,58,237,.4);border-color:#fff}
-#pause .p45 .cb.pr{border-color:#fbbf24;box-shadow:inset 0 0 12px rgba(251,191,36,.2)}
-#pause .p45 .cb.dn{border-color:#ef4444;color:#fecaca}
-#pause .p45 .cb:disabled{opacity:.4;cursor:not-allowed}
-#pause .p45 .rw{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 12px;padding:8px 10px;background:rgba(18,10,38,.65);border:1px solid rgba(139,92,246,.25);font-size:13px}
-#pause .p45 .rw small{display:block;font-size:11px;color:rgba(196,181,253,.62)}
-#pause .p45 .rw .v{font:700 12px/1 var(--display,monospace);color:#fde68a;min-width:46px;text-align:right}
-#pause .p45 .rw input[type=range]{grid-column:1/-1;width:100%;accent-color:#fbbf24;cursor:pointer}
-#pause .p45 .sg{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
-#pause .p45 .sg button{background:#160c2e;border:1px solid rgba(139,92,246,.4);color:#c4b5fd;padding:5px 8px;font:700 10px/1 var(--display,monospace);letter-spacing:.1em;cursor:pointer}
-#pause .p45 .sg button.on{background:#7c3aed;border-color:#fbbf24;color:#fff}
-#pause .p45 .gh{font:700 10px/1 var(--display,monospace);letter-spacing:.3em;color:#c9a24d;margin:6px 0 0}
-#pause .p45 .nt{font-size:11px;color:rgba(196,181,253,.6);text-align:center;margin-top:4px}
-#pause .p45 .st{position:absolute;color:#e9d5ff;font-size:12px;text-shadow:0 0 8px #fff;pointer-events:none}
-#pause .p45 .st.a{top:4px;left:6px}#pause .p45 .st.b{top:4px;right:6px}#pause .p45 .st.c{bottom:4px;left:6px}#pause .p45 .st.d{bottom:4px;right:6px}
+#pause .p45 .pn[data-p="jogo"]{align-items:center;text-align:center;gap:2px}
+@keyframes p45pn{from{opacity:0;translate:-14px 0}}
+#pause .p45 .ring{padding:2px;margin:4px 0 12px;background:linear-gradient(180deg,#fff1c2,#fbbf24 45%,#a16207);clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,22px 100%,0 50%);filter:drop-shadow(0 0 14px rgba(139,92,246,.55))}
+#pause .p45 #resumeBtn{display:block;position:relative;isolation:isolate;margin:0;font:700 15px/1 var(--display);letter-spacing:.24em;color:#fff4d6;text-shadow:0 0 10px rgba(251,191,36,.7);background:#0b0418;border:0;box-shadow:none;padding:19px 46px;cursor:pointer;clip-path:polygon(21px 0,calc(100% - 21px) 0,100% 50%,calc(100% - 21px) 100%,21px 100%,0 50%);overflow:hidden}
+#pause .p45 #resumeBtn::before,#pause .p45 #resumeBtn::after{content:"";position:absolute;z-index:-1;top:auto;left:auto;right:auto;width:auto;height:auto;margin:0;filter:none;clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,18px 100%,0 50%)}
+#pause .p45 #resumeBtn::before{inset:3px;background:#e9c46a}
+#pause .p45 #resumeBtn::after{inset:4px;background:radial-gradient(ellipse at 50% 0%,#6d28d9,#3b0f70 55%,#1c0a36)}
+#pause .p45 #resumeBtn:hover{color:#fff;filter:brightness(1.15)}
+#pause .p45 .cb{position:relative;background:none;border:0;cursor:pointer;font:700 13px/1 var(--display);letter-spacing:.24em;color:rgba(233,224,255,.75);padding:11px 36px;margin:0;transition:color .2s,letter-spacing .3s cubic-bezier(.16,1,.3,1),text-shadow .2s}
+#pause .p45 .cb::before,#pause .p45 .cb::after{content:"";position:absolute;top:50%;width:6px;height:6px;margin-top:-3px;border:1px solid #c9a24d;transform:rotate(45deg);transition:transform .35s cubic-bezier(.16,1,.3,1),background .2s,box-shadow .2s}
+#pause .p45 .cb::before{left:12px}#pause .p45 .cb::after{right:12px}
+#pause .p45 .cb:hover:not(:disabled){color:#fff;letter-spacing:.3em;text-shadow:0 0 12px rgba(168,85,247,.9)}
+#pause .p45 .cb:hover:not(:disabled)::before,#pause .p45 .cb:hover:not(:disabled)::after{transform:rotate(225deg);background:#fbbf24;box-shadow:0 0 8px #fbbf24}
+#pause .p45 .cb.dg{color:rgba(252,165,165,.85)}
+#pause .p45 .cb.dg::before,#pause .p45 .cb.dg::after{border-color:#ef4444}
+#pause .p45 .cb.dg:hover{color:#fff;text-shadow:0 0 12px rgba(239,68,68,.9)}
+#pause .p45 .cb.dg:hover::before,#pause .p45 .cb.dg:hover::after{background:#ef4444;box-shadow:0 0 8px #ef4444}
+#pause .p45 .cb:disabled{opacity:.32;cursor:not-allowed}
+#pause .p45 .rw{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 14px;padding:9px 0;border-bottom:1px solid rgba(201,162,77,.12);font:600 13px/1.3 var(--body);color:#e9e2ff}
+#pause .p45 .rw small{display:block;font:400 11px/1.3 var(--body);color:rgba(196,181,253,.6)}
+#pause .p45 .rw .v{font:700 12px/1 var(--display);color:#fde68a;min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+#pause .p45 .rw input[type=range]{grid-column:1/-1;width:100%;accent-color:#a855f7;height:4px;cursor:pointer}
+#pause .p45 .sg{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end}
+#pause .p45 .sg button{background:rgba(59,15,112,.35);border:1px solid rgba(201,162,77,.3);color:#cfc3f5;padding:7px 9px;font:700 10px/1 var(--display);letter-spacing:.12em;cursor:pointer;transition:all .2s}
+#pause .p45 .sg button:hover{border-color:#fbbf24;color:#fff}
+#pause .p45 .sg[data-k45="part"] button{font-family:var(--body);font-size:11px}
+#pause .p45 .sg button.on{background:linear-gradient(180deg,#7c3aed,#3b0f70);border-color:#fbbf24;color:#fff;box-shadow:0 0 10px rgba(168,85,247,.6)}
+#pause .p45 .nt{font:500 12px/1.5 var(--body);color:rgba(196,181,253,.6);text-align:center;margin-top:14px}
+@media (max-width:900px){#pause .card.p45{width:88vw;min-width:0}}
 `}));
 
 // ---------- fumaça por chefe ----------
@@ -182,13 +218,15 @@ card.classList.add('p45');
 const sl=(k,lab,min,max,st,fm,sm)=>`<div class="rw"><span>${lab}${sm?`<small>${sm}</small>`:''}</span><span class="v" data-v45="${k}"></span><input type="range" data-k45="${k}" data-f="${fm}" min="${min}" max="${max}" step="${st}"></div>`;
 const sg=(k,lab,opts,sm)=>`<div class="rw"><span>${lab}${sm?`<small>${sm}</small>`:''}</span><div class="sg" data-k45="${k}">${opts.map(o=>`<button data-o="${o[0]}">${o[1]}</button>`).join('')}</div></div>`;
 const ONOFF=[['1','LIGADO'],['0','DESLIGADO']];
-card.innerHTML=`<span class="st a">✦</span><span class="st b">✦</span><span class="st c">✦</span><span class="st d">✦</span>
-<div class="hd"><h1>PAUSADO</h1><p>O cosmos espera por ti.</p></div>
+$('pause').insertBefore(Object.assign(document.createElement('div'),{className:'p45sm',innerHTML:'<i></i>'}),card);
+card.innerHTML=`<div class="tg"><i></i><span>O FIRMAMENTO AGUARDA</span><i></i></div>
+<h1>PAUSADO</h1><div class="sb">O cosmos espera por ti</div>
+<div class="rd"><i></i><b></b><b></b><b></b><i></i></div>
 <nav class="tabs"><button class="tab on" data-t="jogo">JOGO</button><button class="tab" data-t="graf">GRÁFICOS</button><button class="tab" data-t="audio">ÁUDIO</button><button class="tab" data-t="comb">COMBATE</button></nav>
-<section class="pn on" data-p="jogo"><div id="p45res"></div>
+<section class="pn on" data-p="jogo"><div class="ring"><div id="p45res"></div></div>
  <button class="cb" id="p45restart">REINICIAR BATALHA ATUAL</button>
  <button class="cb" id="p45unstuck">VOLTAR À PLATAFORMA CENTRAL</button>
- <button class="cb dn" id="p45title">RETORNAR À TELA DE TÍTULO</button>
+ <button class="cb dg" id="p45title">RETORNAR À TELA DE TÍTULO</button>
  <div class="nt" id="p45note">O progresso fica salvo.</div></section>
 <section class="pn" data-p="graf">
  ${sg('gp','Qualidade Geral (Preset)',[['low','BAIXO'],['medium','MÉDIO'],['high','ALTO'],['ultra','ULTRA']])}
@@ -211,7 +249,7 @@ card.innerHTML=`<span class="st a">✦</span><span class="st b">✦</span><span 
  ${sg('hints','Guia de Atalhos na Tela',[['compact','COMPACTO'],['full','COMPLETO'],['hidden','OCULTO']])}
  ${sg('dmg','Números de Dano',[['compact','COMPACTO'],['full','COMPLETO']])}</section>`;
 // o botão CONTINUAR original (com o onclick da base) vai para a aba JOGO
-resume.className='cb pr';resume.textContent='CONTINUAR  [P / ESC]';$('p45res').replaceWith(resume);
+resume.className='';resume.textContent='CONTINUAR  [P / ESC]';$('p45res').replaceWith(resume);
 const q=s=>card.querySelector(s),qa=s=>card.querySelectorAll(s);
 qa('.tab').forEach(b=>b.onclick=()=>{qa('.tab').forEach(x=>x.classList.toggle('on',x===b));qa('.pn').forEach(p=>p.classList.toggle('on',p.dataset.p===b.dataset.t));click();});
 const click=()=>{try{if(AU.ctx)tone('triangle',1200,1200,.05,.03);}catch(e){}};
